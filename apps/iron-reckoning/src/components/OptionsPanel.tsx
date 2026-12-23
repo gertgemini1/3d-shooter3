@@ -5,6 +5,8 @@ import { Slider } from '@project/components/ui/slider';
 import { audio, CATEGORIES } from '../game/audio';
 import type { Settings } from '../game/settings';
 import type { Quality } from '../game/arena';
+import { InstallPanel } from './InstallPanel';
+import { MusicPanel, SoundsPanel } from './SoundPanels';
 
 const BG = 'https://images.fillout.com/963798/7g7bfjsdf3/generated-images/9ezLfYsei9mrCVF9KVzTec/img_6m6WyGHkGNSCdZKX.jpg';
 const QUALITY: { id: Quality; label: string; hint: string }[] = [
@@ -50,6 +52,9 @@ export function OptionsPanel({ settings, setSettings, onBack, backLabel = 'Menu'
               <Row key={c.id} label={c.label} value={`${Math.round(vol[c.id] * 100)}%`}><Slider min={0} max={1} step={0.05} value={[vol[c.id]]} onValueChange={([v]) => { audio.setVolume(c.id, v); setVol({ ...audio.volumes }); }} /></Row>
             ))}
           </Panel>
+          <Panel title="Music" wide><MusicPanel /></Panel>
+          <Panel title="Sounds" wide><SoundsPanel /></Panel>
+          <Panel title="Install" wide><InstallPanel /></Panel>
           <Panel title="Controls" wide>
             <div className="grid gap-x-10 gap-y-2.5 sm:grid-cols-2">{CONTROLS.map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-4"><span className="stencil shrink-0 text-xs">{k}</span><span className="text-right font-cond text-sm font-semibold text-white/75">{v}</span></div>
