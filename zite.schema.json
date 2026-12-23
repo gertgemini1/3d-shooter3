@@ -1,3 +1,395 @@
 {
-  "tables": []
+  "tables": [
+    {
+      "id": "twyC5DLBNoa",
+      "sdkName": "playerProfiles",
+      "name": "Player Profiles",
+      "primaryFieldId": "fj2FW9DxMg9",
+      "fields": [
+        {
+          "id": "fj2FW9DxMg9",
+          "sdkName": "callsign",
+          "definition": {
+            "name": "Callsign",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftjxpi957yk",
+          "sdkName": "player",
+          "definition": {
+            "name": "Player",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": true
+            }
+          }
+        },
+        {
+          "id": "fwT5xav5zyd",
+          "sdkName": "credits",
+          "definition": {
+            "name": "Credits",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fe3nx6a3762",
+          "sdkName": "ownedWeapons",
+          "definition": {
+            "name": "Owned Weapons",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5Gj9L3YfbD",
+          "sdkName": "equippedWeapon",
+          "definition": {
+            "name": "Equipped Weapon",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fjbvTSgszEu",
+          "sdkName": "matches",
+          "definition": {
+            "name": "Matches",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f1ARitPk4hX",
+          "sdkName": "wins",
+          "definition": {
+            "name": "Wins",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fhCXJsVgHzf",
+          "sdkName": "frags",
+          "definition": {
+            "name": "Frags",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fmH8fUVCP3U",
+          "sdkName": "deaths",
+          "definition": {
+            "name": "Deaths",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fxvLqGHp41u",
+          "sdkName": "bestStreak",
+          "definition": {
+            "name": "Best Streak",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "foJJFUF7dJG",
+          "sdkName": "settings",
+          "definition": {
+            "name": "Settings",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f35wzGHFe6r",
+          "sdkName": "lastSeen",
+          "definition": {
+            "name": "Last Seen",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t61BCpWMMHJ",
+      "sdkName": "friendships",
+      "name": "Friendships",
+      "primaryFieldId": "fhhVzMypiCa",
+      "fields": [
+        {
+          "id": "fhhVzMypiCa",
+          "sdkName": "pairKey",
+          "definition": {
+            "name": "Pair Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2p7uokajJx",
+          "sdkName": "player",
+          "definition": {
+            "name": "Player",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "f9S8VS6LPxZ",
+          "sdkName": "friend",
+          "definition": {
+            "name": "Friend",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tuo54bN85Xi",
+      "sdkName": "gameInvites",
+      "name": "Game Invites",
+      "primaryFieldId": "fnoBjrcnTZW",
+      "fields": [
+        {
+          "id": "fnoBjrcnTZW",
+          "sdkName": "inviteCode",
+          "definition": {
+            "name": "Invite Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpmLiKprn1R",
+          "sdkName": "invitedBy",
+          "definition": {
+            "name": "Invited By",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fgMWkfZpDPo",
+          "sdkName": "inviteeEmail",
+          "definition": {
+            "name": "Invitee Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "foDMAujHgQC",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "jNJV",
+                  "label": "Pending",
+                  "color": "purple"
+                },
+                {
+                  "value": "ryXz",
+                  "label": "Accepted",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f7QVvbYxMYv",
+          "sdkName": "roomCode",
+          "definition": {
+            "name": "Room Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgWuNPwvv9w",
+          "sdkName": "created",
+          "definition": {
+            "name": "Created",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tvcUkcxdPqU",
+      "sdkName": "matchRooms",
+      "name": "Match Rooms",
+      "primaryFieldId": "firmREM3Xe7",
+      "fields": [
+        {
+          "id": "firmREM3Xe7",
+          "sdkName": "roomCode",
+          "definition": {
+            "name": "Room Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5PegYEfWEw",
+          "sdkName": "host",
+          "definition": {
+            "name": "Host",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "fwY6fGQ2YDK",
+          "sdkName": "guest",
+          "definition": {
+            "name": "Guest",
+            "type": "user",
+            "template": {
+              "internalOnly": false,
+              "allowMultiple": false,
+              "deleteRowWhenUserDeleted": false
+            }
+          }
+        },
+        {
+          "id": "f8mVbbtsPkn",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "oYae",
+                  "label": "Waiting",
+                  "color": "purple"
+                },
+                {
+                  "value": "29YC",
+                  "label": "Connecting",
+                  "color": "orange"
+                },
+                {
+                  "value": "ncU7",
+                  "label": "Playing",
+                  "color": "blue"
+                },
+                {
+                  "value": "dwdT",
+                  "label": "Closed",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fdS2ggjGyWM",
+          "sdkName": "settings",
+          "definition": {
+            "name": "Settings",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftogzW9q3vz",
+          "sdkName": "hostSignal",
+          "definition": {
+            "name": "Host Signal",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbUWWzqLgwa",
+          "sdkName": "guestSignal",
+          "definition": {
+            "name": "Guest Signal",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foE52SRCffi",
+          "sdkName": "created",
+          "definition": {
+            "name": "Created",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    }
+  ]
 }

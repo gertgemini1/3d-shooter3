@@ -1,0 +1,100 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 14% 5%;
+    --foreground: 36 20% 92%;
+    --muted: 220 10% 12%;
+    --muted-foreground: 30 8% 60%;
+    --popover: 220 12% 8%;
+    --popover-foreground: 36 20% 92%;
+    --border: 220 8% 18%;
+    --input: 220 8% 20%;
+    --card: 220 12% 8%;
+    --card-foreground: 36 20% 92%;
+    --primary: 22 100% 54%;
+    --primary-foreground: 20 30% 6%;
+    --secondary: 220 10% 14%;
+    --secondary-foreground: 36 20% 92%;
+    --accent: 22 60% 18%;
+    --accent-foreground: 30 100% 85%;
+    --destructive: 0 80% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 22 100% 54%;
+    --radius: 0.375rem;
+    --sidebar-background: 220 12% 7%;
+    --sidebar-foreground: 36 20% 92%;
+    --sidebar-primary: 22 100% 54%;
+    --sidebar-primary-foreground: 20 30% 6%;
+    --sidebar-accent: 220 10% 14%;
+    --sidebar-accent-foreground: 36 20% 92%;
+    --sidebar-border: 220 8% 18%;
+    --sidebar-ring: 22 100% 54%;
+    --chart-1: 22 100% 54%;
+    --chart-2: 45 95% 55%;
+    --chart-3: 190 80% 50%;
+    --chart-4: 0 80% 58%;
+    --chart-5: 140 60% 45%;
+    --font-sans: 'Barlow', 'Helvetica Neue', sans-serif;
+    --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
+    --font-cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --shadow-x: 0px;
+    --shadow-y: 8px;
+    --shadow-blur: 24px;
+    --shadow-spread: 0px;
+    --shadow-opacity: 0.45;
+    --shadow-color: #000000;
+    --shadow-rgb: 0 0 0;
+    --shadow-2xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 0.5));
+    --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 0.5));
+    --shadow-sm: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-md: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-lg: var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 1.5) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-xl: var(--shadow-x) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 2) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-2xl: var(--shadow-x) calc(var(--shadow-y) * 3) calc(var(--shadow-blur) * 3) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 1.4));
+  }
+  .dark {
+    --background: 220 14% 5%;
+    --foreground: 36 20% 92%;
+    --card: 220 12% 8%;
+    --primary: 22 100% 54%;
+    --primary-foreground: 20 30% 6%;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; overscroll-behavior: none; }
+}
+
+@layer components {
+  .font-display { font-family: var(--font-display); letter-spacing: 0.04em; }
+  .font-cond { font-family: var(--font-cond); }
+  /* Hand-painted look: rough the edges of type and plates with a noise displacement. */
+  .distress { filter: url(#distress); }
+  .title-ink { color: hsl(40 30% 88%); text-shadow: 0 3px 0 hsl(20 20% 6% / .9), 0 0 30px hsl(0 0% 0% / .6); }
+  /* Rusted steel sign plate, bolted to wooden posts. */
+  .plate { position: relative; isolation: isolate; border-radius: 6px; color: hsl(40 25% 90%);
+    background: linear-gradient(180deg, hsl(30 8% 22% / .55), hsl(25 10% 10% / .75)), url('/assets/tex/rusty_metal_04_diff.jpg') center / 260px;
+    border: 2px solid hsl(25 15% 8%); box-shadow: inset 0 1px 0 hsl(40 30% 70% / .25), inset 0 -3px 6px hsl(0 0% 0% / .6), inset 0 0 0 3px hsl(30 10% 30% / .35), 0 8px 18px hsl(0 0% 0% / .65);
+    transition: transform .15s ease, filter .15s ease; }
+  .plate:not(.static):hover:not(:disabled) { transform: translateX(4px) rotate(-.3deg); filter: brightness(1.15); }
+  .plate:not(.static):is(:hover, :focus-visible, .is-on):not(:disabled) .hint, .plate:not(.static):is(:hover, :focus-visible, .is-on):not(:disabled) .ico { color: hsl(20 40% 8% / .7); }
+  .plate:not(.static):is(:hover, :focus-visible, .is-on):not(:disabled) { outline: none; color: hsl(20 40% 8%); background: linear-gradient(180deg, hsl(28 100% 58% / .88), hsl(18 95% 44% / .92)), url('/assets/tex/rusty_metal_04_diff.jpg') center / 260px; background-blend-mode: multiply; border-color: hsl(18 70% 18%); }
+  .plate::before, .plate::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, hsl(40 10% 70%), hsl(30 10% 25%) 60%, hsl(0 0% 5%)); box-shadow: 0 1px 1px #000; }
+  .plate::before { left: 8px; } .plate::after { right: 8px; }
+  .plate.static { padding: 1.5rem 1.75rem; }
+  .plate.static::before, .plate.static::after { top: 12px; margin-top: 0; }
+  .plate.static .bolt-b { position: absolute; bottom: 12px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, hsl(40 10% 70%), hsl(30 10% 25%) 60%, hsl(0 0% 5%)); box-shadow: 0 1px 1px #000; }
+  .stencil { font-family: var(--font-cond); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: hsl(28 100% 58%); border: 1.5px dashed hsl(28 100% 58% / .55); padding: 1px 8px; border-radius: 3px; background: hsl(0 0% 0% / .35); }
+  .scratch-rule { height: 2px; background: linear-gradient(90deg, transparent, hsl(30 15% 45% / .5) 15%, hsl(30 15% 45% / .25) 85%, transparent); }
+  .post { position: absolute; top: -14px; bottom: -14px; width: 12px; z-index: -1; border-radius: 2px; background: linear-gradient(90deg, hsl(25 30% 12%), hsl(28 35% 26%) 45%, hsl(25 30% 10%)); box-shadow: 2px 0 4px #000; }
+
+  .hud-text { font-family: var(--font-display); text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 12px rgb(0 0 0 / 0.5); }
+  .panel { @apply rounded-md border border-white/10 bg-black/55 backdrop-blur-md; }
+  .grain::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+}
