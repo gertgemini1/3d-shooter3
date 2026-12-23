@@ -3,5 +3,12 @@
   "project": {
     "name": "3D Shooter",
     "basePublicIdentifier": "d2f4e22ada487a71"
+  },
+  "integrations": {
+    "email": {
+      "type": "email",
+      "connectionId": "svc_605493",
+      "provider": "gmail"
+    }
   }
 }
