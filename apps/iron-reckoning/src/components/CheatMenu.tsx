@@ -1,4 +1,3 @@
-import { Button } from '@project/components/ui/button';
 
 export const CHEATS: { id: string; key: string; label: string; note: string }[] = [
   { id: 'god', key: '1', label: 'God mode', note: 'Invulnerable (toggle)' },
@@ -18,20 +17,27 @@ export const CHEATS: { id: string; key: string; label: string; note: string }[] 
 
 export function CheatMenu({ onCheat, onClose }: { onCheat: (id: string) => void; onClose: () => void }) {
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-lg border border-white/10 bg-zinc-950/95 p-5 text-white shadow-2xl">
-        <div className="mb-1 font-display text-3xl uppercase text-primary">Cheats</div>
-        <p className="mb-4 text-sm text-white/55">Click a cheat or press its number. Press ` or Esc to close and resume.</p>
-        <div className="grid gap-1.5 sm:grid-cols-2">
+    <div className="absolute inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
+      <svg className="absolute h-0 w-0" aria-hidden><filter id="distress"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" /></filter></svg>
+      <div className="grain pointer-events-none absolute inset-0" />
+      <section className="plate static relative my-auto w-full max-w-2xl text-white">
+        <span className="bolt-b left-2" /><span className="bolt-b right-2" />
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="distress title-ink font-display text-5xl uppercase leading-none">Cheats</h2>
+          <span className="stencil text-xs">Single-player only</span>
+        </div>
+        <p className="mt-2 font-cond text-base font-semibold text-white/60">Click a cheat or press its key. Press ` or Esc to close and resume.</p>
+        <div className="scratch-rule my-4" />
+        <div className="grid gap-2 sm:grid-cols-2">
           {CHEATS.map(c => (
-            <button key={c.id} onClick={() => onCheat(c.id)} className="flex min-w-0 items-start gap-3 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-left transition hover:border-primary hover:bg-primary/15">
-              <span className="font-mono text-primary">{c.key}</span>
-              <span className="min-w-0"><span className="block text-sm font-semibold">{c.label}</span><span className="block text-xs text-white/50">{c.note}</span></span>
+            <button key={c.id} onClick={() => onCheat(c.id)} className="group flex min-w-0 items-center gap-3 rounded border-2 border-black/70 bg-black/50 px-3 py-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.06)] transition hover:border-primary/70 hover:bg-primary/20">
+              <span className="stencil grid h-8 w-8 shrink-0 place-items-center !p-0 text-sm group-hover:bg-primary group-hover:text-primary-foreground">{c.key}</span>
+              <span className="min-w-0"><span className="block font-cond text-base font-bold uppercase leading-tight tracking-wide">{c.label}</span><span className="block font-cond text-xs font-semibold text-white/50">{c.note}</span></span>
             </button>
           ))}
         </div>
-        <Button className="mt-4 w-full" onClick={onClose}>Resume</Button>
-      </div>
+        <button className="plate is-on mt-5 w-full py-3 font-display text-2xl uppercase" onClick={onClose}>Resume</button>
+      </section>
     </div>
   );
 }

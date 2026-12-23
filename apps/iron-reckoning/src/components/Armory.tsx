@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, Lock, Search } from 'lucide-react';
+import { Check, Coins, Lock, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import type { UseMutationResult } from '@tanstack/react-query';
-import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { CLASSES, WEAPONS, dpsOf, priceOf, type WClass } from '../game/weapons';
 import type { Profile } from '../game/economy';
 import { GunPreview } from './GunPreview';
+import { FIELD, Scene, SceneHeader } from './Scene';
 
 interface Props { profile: Profile | null; act: UseMutationResult<Profile, Error, { kind: 'buy' | 'equip' | 'rename'; weapon?: number; name?: string }>; signedIn: boolean; onBack: () => void }
 const maxDps = Math.max(...WEAPONS.map(dpsOf));
@@ -18,34 +18,30 @@ export function Armory({ profile, act, signedIn, onBack }: Props) {
   const w = WEAPONS[sel]; const owned = profile.owned.includes(sel); const price = priceOf(sel);
   const run = (kind: 'buy' | 'equip') => act.mutate({ kind, weapon: sel }, { onSuccess: () => toast.success(kind === 'buy' ? `${w.name} unlocked and equipped` : `${w.name} equipped`), onError: e => toast.error(e.message) });
   return (
-    <div className="mx-auto flex max-w-7xl flex-col px-4 py-6 sm:px-8 lg:h-screen">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <Button variant="ghost" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Menu</Button>
-        <h1 className="font-display text-3xl uppercase">Armory</h1>
-        <div className="font-display text-xl text-primary">{profile.credits.toLocaleString()} CR</div>
-      </header>
-      {!signedIn && <p className="mt-2 text-center text-xs text-muted-foreground">Playing as a guest: unlocks are saved on this device only. Sign in from the menu to keep them in your account.</p>}
-      <div className="mt-4 grid min-h-0 flex-1 gap-5 lg:grid-cols-[360px_1fr]">
-        <div className="flex min-h-0 flex-col rounded-md border bg-card">
-          <div className="space-y-2 border-b p-3">
-            <div className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search weapons" value={q} onChange={e => setQ(e.target.value)} className="pl-8" /></div>
-            <div className="flex flex-wrap gap-1">{(['All', ...CLASSES] as const).map(c => <button key={c} onClick={() => setCls(c)} className={`rounded px-2 py-0.5 text-xs ${c === cls ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>{c}</button>)}</div>
+    <Scene>
+      <SceneHeader title="Armory" onBack={onBack} right={<div className="plate static flex items-center gap-2 !px-7 !py-2 font-display text-3xl text-primary"><Coins className="h-6 w-6" />{profile.credits.toLocaleString()} CR</div>} />
+      {!signedIn && <p className="-mt-4 mb-6 font-cond text-sm font-semibold text-white/60">Playing as a guest: unlocks are saved on this device only. Sign in from the menu to keep them in your account.</p>}
+      <div className="grid gap-6 lg:h-[calc(100vh-11rem)] lg:min-h-[560px] lg:grid-cols-[360px_1fr]">
+        <div className="plate static flex min-h-0 flex-col !p-0">
+          <div className="space-y-3 border-b-2 border-black/60 p-4 pt-7">
+            <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-white/50" /><Input placeholder="Search weapons" value={q} onChange={e => setQ(e.target.value)} className={`pl-9 ${FIELD}`} /></div>
+            <div className="flex flex-wrap gap-1.5">{(['All', ...CLASSES] as const).map(c => <button key={c} onClick={() => setCls(c)} className={`rounded-sm border px-2 py-0.5 font-cond text-xs font-bold uppercase tracking-wider transition ${c === cls ? 'border-primary bg-primary text-primary-foreground' : 'border-white/15 bg-black/50 text-white/60 hover:text-white'}`}>{c}</button>)}</div>
           </div>
-          <div className="max-h-[50vh] min-h-0 flex-1 overflow-y-auto lg:max-h-none">
+          <div className="max-h-[50vh] min-h-0 flex-1 overflow-y-auto bg-black/30 lg:max-h-none">
             {list.map(x => { const own = profile.owned.includes(x.id); return (
-              <button key={x.id} onClick={() => setSel(x.id)} className={`flex w-full items-center gap-3 border-b border-border/50 px-3 py-2 text-left transition ${x.id === sel ? 'bg-accent' : 'hover:bg-muted/60'}`}>
+              <button key={x.id} onClick={() => setSel(x.id)} className={`flex w-full items-center gap-3 border-b border-black/50 px-4 py-2.5 text-left transition ${x.id === sel ? 'bg-gradient-to-r from-primary/35 to-transparent' : 'hover:bg-white/5'}`}>
                 <span className="h-6 w-1 rounded" style={{ background: x.color }} />
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{x.name}</span><span className="text-xs text-muted-foreground">{x.cls} · Tier {x.tier}</span></span>
-                {profile.equipped === x.id ? <Check className="h-4 w-4 text-primary" /> : own ? null : <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3 w-3" />{priceOf(x.id).toLocaleString()}</span>}
+                <span className="min-w-0 flex-1"><span className="block truncate font-cond text-lg font-bold uppercase leading-tight tracking-wide">{x.name}</span><span className="font-cond text-xs font-semibold uppercase tracking-wider text-white/50">{x.cls} · Tier {x.tier}</span></span>
+                {profile.equipped === x.id ? <Check className="h-4 w-4 text-primary" /> : own ? null : <span className="flex items-center gap-1 font-mono text-xs text-white/50"><Lock className="h-3 w-3" />{priceOf(x.id).toLocaleString()}</span>}
               </button>
             ); })}
           </div>
         </div>
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-md border bg-gradient-to-b from-card to-background">
-          <div className="relative h-64 shrink-0 sm:h-80 lg:flex-1"><GunPreview id={sel} /><div className="pointer-events-none absolute left-5 top-4"><div className="text-xs uppercase tracking-[0.3em] text-primary">{w.cls}</div><div className="font-display text-4xl uppercase">{w.name}</div></div></div>
-          <div className="grid gap-5 border-t p-5 md:grid-cols-[1fr_auto]">
+        <div className="plate static flex min-h-0 flex-col overflow-hidden !p-0">
+          <div className="relative h-64 shrink-0 bg-[radial-gradient(ellipse_at_center,hsl(28_60%_25%/.45),transparent_70%)] sm:h-80 lg:flex-1"><GunPreview id={sel} /><div className="pointer-events-none absolute left-6 top-6"><span className="stencil text-xs">{w.cls}</span><div className="distress title-ink mt-2 font-display text-5xl uppercase leading-none">{w.name}</div></div></div>
+          <div className="grid gap-5 border-t-2 border-black/60 bg-black/40 p-6 md:grid-cols-[1fr_auto]">
             <div>
-              <p className="text-muted-foreground">{w.blurb}</p>
+              <p className="font-cond text-lg font-medium text-white/75">{w.blurb}</p>
               <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
                 <Bar label="Damage" v={Math.min(1, (w.dmg * w.pellets) / 200)} text={`${w.dmg}${w.pellets > 1 ? `×${w.pellets}` : ''}`} />
                 <Bar label="Fire rate" v={Math.min(1, w.rpm / 1500)} text={`${w.rpm} rpm`} />
@@ -59,18 +55,18 @@ export function Armory({ profile, act, signedIn, onBack }: Props) {
             </div>
             <div className="flex flex-col items-stretch justify-end gap-2 md:w-48">
               {owned ? (
-                <Button size="lg" disabled={profile.equipped === sel || act.isPending} onClick={() => run('equip')}>{profile.equipped === sel ? 'Equipped' : 'Equip as primary'}</Button>
+                <button className="plate is-on px-6 py-3 font-display text-2xl uppercase disabled:opacity-50" disabled={profile.equipped === sel || act.isPending} onClick={() => run('equip')}>{profile.equipped === sel ? 'Equipped' : 'Equip'}</button>
               ) : (
-                <Button size="lg" disabled={profile.credits < price || act.isPending} onClick={() => run('buy')}>Unlock · {price.toLocaleString()} CR</Button>
+                <button className="plate is-on px-6 py-3 font-display text-2xl uppercase disabled:opacity-50" disabled={profile.credits < price || act.isPending} onClick={() => run('buy')}>Unlock · {price.toLocaleString()}</button>
               )}
-              {!owned && profile.credits < price && <p className="text-center text-xs text-muted-foreground">Need {(price - profile.credits).toLocaleString()} more credits</p>}
+              {!owned && profile.credits < price && <p className="text-center font-cond text-sm font-semibold text-white/55">Need {(price - profile.credits).toLocaleString()} more credits</p>}
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </Scene>
   );
 }
 const Bar = ({ label, v, text }: { label: string; v: number; text: string }) => (
-  <div><div className="flex justify-between text-xs"><span className="uppercase tracking-wider text-muted-foreground">{label}</span><span className="font-mono">{text}</span></div><div className="mt-1 h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${Math.max(3, Math.min(100, v * 100))}%` }} /></div></div>
+  <div><div className="flex justify-between font-cond text-sm font-bold"><span className="uppercase tracking-wider text-white/55">{label}</span><span className="font-mono text-xs text-primary">{text}</span></div><div className="mt-1 h-2 rounded-sm border border-black/70 bg-black/60"><div className="h-full rounded-sm bg-gradient-to-r from-primary/40 to-primary" style={{ width: `${Math.max(3, Math.min(100, v * 100))}%` }} /></div></div>
 );

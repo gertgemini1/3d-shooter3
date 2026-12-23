@@ -1,5 +1,4 @@
-import { ArrowLeft, Dices, Plus, Trash2, Users, Swords } from 'lucide-react';
-import { Button } from '@project/components/ui/button';
+import { Dices, Plus, Trash2, Users, Swords, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
 import { Input } from '@project/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { MAPS } from '../game/maps';
@@ -9,6 +8,7 @@ import { WEAPONS } from '../game/weapons';
 import { MAX_PLAYERS, randomBot, type Settings } from '../game/settings';
 import type { BotConfig } from '../game/arena';
 import { MapThumb } from './MapThumb';
+import { FIELD, Label, PlatePanel, Scene, SceneHeader } from './Scene';
 
 interface Props { settings: Settings; setSettings: (s: Settings) => void; profile: Profile | null; onBack: () => void; onStart: () => void; onEquip: (w: number) => void }
 const SKILL_COLORS = ['text-emerald-400', 'text-sky-400', 'text-yellow-400', 'text-orange-500', 'text-red-500'];
@@ -20,83 +20,76 @@ export function MatchSetup({ settings, setSettings, profile, onBack, onStart, on
   const fill = () => { const bots = [...s.bots]; while (bots.length < MAX_PLAYERS - 1) bots.push(randomBot(bots.map(b => b.name), bots.at(-1)?.skill ?? 1)); up({ bots }); };
   const map = MAPS.find(m => m.id === s.mapId) ?? MAPS[0];
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <Button variant="ghost" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Menu</Button>
-        <h1 className="font-display text-3xl uppercase tracking-wide">Deploy</h1>
-        <Button size="lg" onClick={onStart} className="font-display text-lg uppercase"><Swords className="mr-2 h-5 w-5" /> Start match</Button>
-      </header>
-      <section className="mt-6">
-        <h2 className="mb-3 font-display text-lg uppercase text-muted-foreground">Battlefield</h2>
+    <Scene>
+      <SceneHeader title="Deploy" onBack={onBack} right={<button onClick={onStart} className="plate is-on flex items-center gap-3 px-8 py-3 font-display text-2xl uppercase tracking-wide"><Swords className="h-6 w-6" /> Start match</button>} />
+      <PlatePanel title="Battlefield" icon={<MapIcon className="h-6 w-6 text-primary" />}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {MAPS.map(m => (
-            <button key={m.id} onClick={() => up({ mapId: m.id })} className={`group relative aspect-[16/10] overflow-hidden rounded-md border-2 text-left transition ${m.id === s.mapId ? 'border-primary shadow-lg shadow-primary/20' : 'border-transparent opacity-80 hover:opacity-100'}`}>
+            <button key={m.id} onClick={() => up({ mapId: m.id })} className={`group relative aspect-[16/10] overflow-hidden rounded border-[3px] text-left shadow-[0_6px_14px_rgba(0,0,0,.7)] transition ${m.id === s.mapId ? 'border-primary ring-2 ring-black/80' : 'border-black/80 opacity-75 hover:opacity-100'}`}>
               <MapThumb id={m.id} className="transition-transform duration-500 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-              <div className="absolute bottom-0 p-2.5"><div className="font-display text-base uppercase leading-tight text-white">{m.name}</div><div className="text-[11px] uppercase tracking-wider text-white/60">{m.indoor ? 'Indoor' : 'Outdoor'} · {m.size}m</div></div>
+              {m.id === s.mapId && <span className="stencil absolute right-2 top-2 text-[10px]">Selected</span>}
+              <div className="absolute bottom-0 p-2.5"><div className="distress font-display text-xl uppercase leading-tight text-white">{m.name}</div><div className="font-cond text-xs font-bold uppercase tracking-wider text-white/60">{m.indoor ? 'Indoor' : 'Outdoor'} · {m.size}m</div></div>
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm text-muted-foreground"><span className="font-semibold text-foreground">{map.name}:</span> {map.sub}</p>
-      </section>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
-        <section>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg uppercase text-muted-foreground"><Users className="mr-2 inline h-4 w-4" />Combatants · {s.bots.length + 1}/{MAX_PLAYERS}</h2>
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={fill} disabled={s.bots.length >= MAX_PLAYERS - 1}>Fill to 12</Button>
-              <Button size="sm" onClick={addBot} disabled={s.bots.length >= MAX_PLAYERS - 1}><Plus className="mr-1 h-4 w-4" /> Add bot</Button>
-            </div>
-          </div>
-          <div className="space-y-2">
-            {s.bots.length === 0 && <div className="rounded-md border border-dashed p-6 text-center text-muted-foreground">No bots yet. Add at least one opponent.</div>}
+        <p className="font-cond text-base font-semibold text-white/75"><span className="stencil mr-2 text-xs">{map.name}</span>{map.sub}</p>
+      </PlatePanel>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+        <PlatePanel title={`Combatants · ${s.bots.length + 1}/${MAX_PLAYERS}`} icon={<Users className="h-6 w-6 text-primary" />} action={
+          <div className="flex gap-3">
+            <button className="plate px-6 py-1.5 font-display text-lg uppercase disabled:opacity-40" onClick={fill} disabled={s.bots.length >= MAX_PLAYERS - 1}>Fill to 12</button>
+            <button className="plate is-on flex items-center gap-1 px-6 py-1.5 font-display text-lg uppercase disabled:opacity-40" onClick={addBot} disabled={s.bots.length >= MAX_PLAYERS - 1}><Plus className="h-4 w-4" /> Add bot</button>
+          </div>}>
+          <div className="space-y-2.5">
+            {s.bots.length === 0 && <div className="rounded border-2 border-dashed border-white/20 bg-black/40 p-6 text-center font-cond text-lg font-semibold text-white/60">No bots yet. Add at least one opponent.</div>}
             {s.bots.map((b, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2 rounded-md border bg-card p-2">
-                <span className="h-8 w-1.5 rounded-full" style={{ background: HEROES[b.hero].accent }} />
-                <Input value={b.name} maxLength={16} onChange={e => setBot(i, { name: e.target.value })} className="h-9 w-32 min-w-0" aria-label="Bot name" />
+              <div key={i} className="flex flex-wrap items-center gap-2 rounded border-2 border-black/70 bg-black/45 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,.06)]">
+                <span className="h-9 w-1.5 rounded-full shadow-[0_0_8px_currentColor]" style={{ background: HEROES[b.hero].accent, color: HEROES[b.hero].accent }} />
+                <Input value={b.name} maxLength={16} onChange={e => setBot(i, { name: e.target.value })} className={`h-9 w-32 min-w-0 ${FIELD}`} aria-label="Bot name" />
                 <Select value={String(b.hero)} onValueChange={v => setBot(i, { hero: Number(v) })}>
-                  <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className={`h-9 w-44 ${FIELD}`}><SelectValue /></SelectTrigger>
                   <SelectContent>{HEROES.map((h, j) => <SelectItem key={j} value={String(j)}>{h.name} · {h.title}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={String(b.skill)} onValueChange={v => setBot(i, { skill: Number(v) })}>
-                  <SelectTrigger className={`h-9 w-36 ${SKILL_COLORS[b.skill]}`}><SelectValue /></SelectTrigger>
+                  <SelectTrigger className={`h-9 w-36 ${FIELD} ${SKILL_COLORS[b.skill]}`}><SelectValue /></SelectTrigger>
                   <SelectContent>{SKILLS.map((k, j) => <SelectItem key={k.id} value={String(j)}>{k.label}</SelectItem>)}</SelectContent>
                 </Select>
                 <div className="ml-auto flex">
-                  <Button size="icon" variant="ghost" aria-label="Randomise" onClick={() => setBot(i, { ...randomBot(s.bots.filter((_, j) => j !== i).map(x => x.name), b.skill) })}><Dices className="h-4 w-4" /></Button>
-                  <Button size="icon" variant="ghost" aria-label="Remove" onClick={() => up({ bots: s.bots.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  <button className="grid h-9 w-9 place-items-center rounded text-white/70 transition hover:bg-white/10 hover:text-primary" aria-label="Randomise" onClick={() => setBot(i, { ...randomBot(s.bots.filter((_, j) => j !== i).map(x => x.name), b.skill) })}><Dices className="h-5 w-5" /></button>
+                  <button className="grid h-9 w-9 place-items-center rounded text-destructive transition hover:bg-destructive/15" aria-label="Remove" onClick={() => up({ bots: s.bots.filter((_, j) => j !== i) })}><Trash2 className="h-5 w-5" /></button>
                 </div>
               </div>
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">Set all to:
-            {SKILLS.map((k, j) => <Button key={k.id} size="sm" variant="outline" className={SKILL_COLORS[j]} onClick={() => up({ bots: s.bots.map(b => ({ ...b, skill: j })) })}>{k.label}</Button>)}
+          <div className="flex flex-wrap items-center gap-2 font-cond text-sm font-bold uppercase tracking-wider text-white/70">Set all to:
+            {SKILLS.map((k, j) => <button key={k.id} className={`rounded border-2 border-black/70 bg-black/50 px-3 py-1 font-cond text-sm font-bold uppercase tracking-wider transition hover:bg-white/10 ${SKILL_COLORS[j]}`} onClick={() => up({ bots: s.bots.map(b => ({ ...b, skill: j })) })}>{k.label}</button>)}
           </div>
-        </section>
-        <aside className="space-y-5 rounded-md border bg-card p-4">
+        </PlatePanel>
+        <PlatePanel title="Loadout" icon={<SlidersHorizontal className="h-6 w-6 text-primary" />} className="self-start">
           <Field label="Your character">
             <Select value={String(s.hero)} onValueChange={v => up({ hero: Number(v) })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger className={FIELD}><SelectValue /></SelectTrigger>
               <SelectContent>{HEROES.map((h, j) => <SelectItem key={j} value={String(j)}>{h.name} · {h.title}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           {profile && (
             <Field label="Primary weapon">
               <Select value={String(profile.equipped)} onValueChange={v => onEquip(Number(v))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className={FIELD}><SelectValue /></SelectTrigger>
                 <SelectContent>{profile.owned.map(id => <SelectItem key={id} value={String(id)}>{WEAPONS[id].name} · {WEAPONS[id].cls}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
           )}
           <Field label="Frag limit"><Choice values={[10, 25, 40, 60]} value={s.fragLimit} onChange={v => up({ fragLimit: v })} /></Field>
           <Field label="Time limit"><Choice values={[300, 600, 900, 1200]} format={v => `${v / 60} min`} value={s.timeLimit} onChange={v => up({ timeLimit: v })} /></Field>
-          <p className="text-xs text-muted-foreground">Higher bot skill pays more credits. Win a match to unlock a new weapon.</p>
-        </aside>
+          <p className="font-cond text-sm font-semibold text-white/60">Higher bot skill pays more credits. Win a match to unlock a new weapon.</p>
+        </PlatePanel>
       </div>
-    </div>
+    </Scene>
   );
 }
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <div><div className="mb-1.5 text-xs uppercase tracking-wider text-muted-foreground">{label}</div>{children}</div>;
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <div><Label>{label}</Label>{children}</div>;
 function Choice({ values, value, onChange, format = String }: { values: number[]; value: number; onChange: (v: number) => void; format?: (v: number) => string }) {
-  return <div className="grid grid-cols-4 gap-1">{values.map(v => <Button key={v} size="sm" variant={v === value ? 'default' : 'outline'} onClick={() => onChange(v)}>{format(v)}</Button>)}</div>;
+  return <div className="grid grid-cols-4 gap-2">{values.map(v => <button key={v} onClick={() => onChange(v)} className={`plate px-1 py-2 font-display text-xl leading-none ${v === value ? 'is-on' : ''}`}>{format(v)}</button>)}</div>;
 }

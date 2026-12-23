@@ -18,6 +18,7 @@ import { audio } from './audio';
 import { Finisher, loadFinisherClips } from './finisher';
 import { loadMoves, playMove, stopMove } from './moves';
 
+const KICK_T = 0.5, DAZE_T = 3;
 export type Quality = 'ultra' | 'high' | 'medium' | 'low';
 export interface BotConfig { name: string; hero: number; skill: number }
 export interface MatchConfig { mapId: string; bots: BotConfig[]; fragLimit: number; timeLimit: number; hero: number; callsign: string; primary: number; quality: Quality; sens: number; fov: number; net?: { link: any; peer: { name: string; hero: number } } }
@@ -487,24 +488,26 @@ export class Arena {
   /** A random death animation; executions and missing clips just remove the body. */
   dieAnim(b: any, wid: number) {
     b.stun = 0; if (!b.char) return;
-    if (wid === -2 || !playMove(b.char, 'death')) b.char.root.visible = false;
+    // An execution already plays its own scripted death (the cut halves), so no regular death on top.
+    if (wid === -2) { stopMove(b.char); b.char.root.visible = false; return; }
+    if (!playMove(b.char, 'death')) b.char.root.visible = false;
   }
-  /** F: a close-range kick that leaves the target dizzy for 2 seconds. */
+  /** F: a close-range kick that leaves the target (never the kicker) dizzy for 3 seconds. */
   kick(b: any) {
     if (b.dead || b.stun > 0 || (b.kickCd ?? 0) > 0 || this.fin || this.ended || this.countdown > 0) return;
     if (b === this.player && !this.active) return;
     b.kickCd = 0.9; if (b.char) playMove(b.char, 'kick', { speed: 1.3 });
     audio.play('sword', { volume: 0.35 * this.vol(b), rate: 1.3 });
-    if (b === this.player) { this.shake = Math.max(this.shake, 0.12); this.kickT = 0.35; }
+    if (b === this.player) this.kickT = KICK_T;
     const fwd = this.aimDir(b, new THREE.Vector3()).setY(0).normalize();
     const hit = () => {
-      if (b.dead) return; let best = null, bd = 2.6;
+      if (b.dead || b.stun > 0) return; let best = null, bd = 2.6;
       for (const o of this.bodies) {
         if (o === b || o.dead || o.netGhost || o.remote || o.finVictim) continue; const d = o.pos.distanceTo(b.pos); const to = _a.copy(o.pos).sub(b.pos).setY(0).normalize();
         if (d < bd && to.dot(fwd) > 0.35 && Math.abs(o.pos.y - b.pos.y) < 1.4) { bd = d; best = o; }
       }
       if (!best) return;
-      best.vel.addScaledVector(fwd, 9).setY(Math.max(best.vel.y, 3.5)); best.ground = false; best.stun = 2;
+      best.vel.addScaledVector(fwd, 9).setY(Math.max(best.vel.y, 3.5)); best.ground = false; best.stun = DAZE_T; best.kickCd = Math.max(best.kickCd ?? 0, DAZE_T + 0.8);
       this.fx.puff(this.chest(best, new THREE.Vector3()), 0xfff2a8, 0.7, 0.3, { grow: 1.6 }); audio.play('hit', { volume: 0.8 * this.vol(best), rate: 0.7 }); audio.thump?.(0.5);
       if (best === this.player) { this.shake = Math.max(this.shake, 0.4); this.emit({ type: 'toast', text: `${b.name} kicked you, you're dazed!`, tone: 'bad' }); }
       else if (b === this.player) this.emit({ type: 'toast', text: `${best.name} is dazed`, tone: 'good' });
@@ -698,20 +701,38 @@ export class Arena {
     this.vm = { root, obj, flash, base, ads, gun: { group: obj, muzzle: g.muzzle }, flash: 0 };
     Object.defineProperty(this.vm, 'flash', { set: v => { flash.material.opacity = v; }, get: () => flash.material.opacity, configurable: true });
   }
+  /** The player's own leg, swung into view during a kick. */
+  leg: THREE.Group | null = null;
+  updateLeg() {
+    if (!this.leg) {
+      const hero = HEROES[this.cfg.hero % HEROES.length]; const g = new THREE.Group();
+      const cloth = new THREE.MeshStandardMaterial({ color: new THREE.Color(hero.tint).lerp(new THREE.Color(0x3a3f2a), 0.55), roughness: 0.85 });
+      const boot = new THREE.MeshStandardMaterial({ color: 0x1c1a17, roughness: 0.55, metalness: 0.1 });
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.72, 14), cloth); shin.position.y = -0.36; g.add(shin);
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), boot); pad.position.set(0, -0.08, -0.05); pad.scale.set(1, 0.8, 0.7); g.add(pad);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.3), boot); foot.position.set(0, -0.76, -0.09); g.add(foot);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.31), new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.9 })); sole.position.set(0, -0.83, -0.09); g.add(sole);
+      g.position.set(0.12, -0.24, 0.1); g.visible = false; this.vmCam.add(g); this.leg = g;
+    }
+    const u = this.kickT > 0 && !this.player.dead && !this.fin ? 1 - this.kickT / KICK_T : 0;
+    const k = u > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.5) * (u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1) : 0;
+    this.leg.visible = k > 0.02; this.leg.rotation.set(1.5 * k, 0, -0.1 * k); this.leg.position.z = 0.1 - 0.12 * k;
+  }
   updateCamera(dt: number) {
-    if (this.fin) { if (this.vm) this.vm.root.visible = false; return; }
+    if (this.fin) { if (this.vm) this.vm.root.visible = false; if (this.leg) this.leg.visible = false; return; }
     const p = this.player, cam = this.camera, w = this.cw(p);
     this.eye(p, cam.position); const spd = Math.hypot(p.vel.x, p.vel.z); const moving = p.ground && spd > 1;
     if (moving && this.active) this.bob += dt * spd * 1.25;
     cam.position.y += moving ? Math.sin(this.bob) * 0.03 * Math.min(1.5, spd / 7) : 0;
     if (p.dead) cam.position.y = p.pos.y + 0.4;
     const daze = !p.dead && p.stun > 0 ? Math.min(1, p.stun) : 0;
-    cam.rotation.set(p.pitch - (this.kickT > 0 ? Math.sin(this.kickT / 0.35 * Math.PI) * 0.08 : 0), p.yaw, p.dead ? 0.6 : -this.sway.x * 1.5 + Math.sin(this.time * 3.1) * 0.18 * daze);
+    cam.rotation.set(p.pitch - (this.kickT > 0 ? Math.sin(this.kickT / KICK_T * Math.PI) * 0.05 : 0), p.yaw, p.dead ? 0.6 : -this.sway.x * 1.5 + Math.sin(this.time * 3.1) * 0.18 * daze);
     if (daze) cam.position.y += Math.sin(this.time * 4.3) * 0.06 * daze;
     if (this.shake > 0) { cam.position.x += (Math.random() - 0.5) * this.shake * 0.25; cam.position.y += (Math.random() - 0.5) * this.shake * 0.25; this.shake = Math.max(0, this.shake - dt * 2); }
     const scoped = this.zoom && w.scope; const targetFov = this.zoom ? this.cfg.fov * w.zoom : this.cfg.fov * (this.keys.ShiftLeft && spd > 9 ? 1.06 : 1);
     cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 14); cam.updateProjectionMatrix();
     this.vmCam.position.copy(cam.position); this.vmCam.quaternion.copy(cam.quaternion);
+    this.updateLeg();
     const vm = this.vm; if (!vm) return;
     vm.root.visible = !p.dead && !scoped;
     this.recoil = Math.max(0, this.recoil - dt * 7); this.sway.multiplyScalar(Math.pow(0.002, dt));

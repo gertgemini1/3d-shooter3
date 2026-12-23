@@ -14,7 +14,7 @@ const QUALITY: { id: Quality; label: string; hint: string }[] = [
 export const CONTROLS: [string, string][] = [
   ['`', 'Cheat menu'], ['F3', 'FPS counter'],
   ['W A S D', 'Move'], ['Mouse', 'Aim'], ['Left click', 'Fire'], ['Middle click', 'Zoom / scope'], ['Wheel · 1–6', 'Switch weapon'], ['Left Shift', 'Sprint'],
-  ['Space · Right click', 'Jump (again in mid-air to double jump)'], ['Q', 'Dash'], ['F', 'Kick (dazes a close enemy for 2s)'], ['E', 'Execution (close to an enemy)'], ['R', 'Reload'], ['Tab', 'Scoreboard'], ['Esc', 'Pause'],
+  ['Space · Right click', 'Jump (again in mid-air to double jump)'], ['Q', 'Dash'], ['F', 'Kick (dazes a close enemy for 3s)'], ['E', 'Execution (close to an enemy)'], ['R', 'Reload'], ['Tab', 'Scoreboard'], ['Esc', 'Pause'],
 ];
 
 export function OptionsPanel({ settings, setSettings, onBack }: { settings: Settings; setSettings: (s: Settings) => void; onBack?: () => void }) {

@@ -55,10 +55,17 @@ export async function makeCharacter(assets: Assets, hero: Hero) {
     if (hero.pads) for (const b of [ls, rs]) if (b) add(b, sph, gearMat, unit(b), [0, 0.12, 0], [0, 0, 0], [0.09, 0.05, 0.1]);
     add(chest, box, strap, kc, [0, 0.05, 0.095], [0, 0, 0.6], [0.04, 0.34, 0.02]);
   }
+  // Rest pose of the hips in the character's own space, used to retarget Mixamo FBX clips (y-up) onto this z-up rig.
+  const hips = bone(root, 'Hips'); let rig = null;
+  if (hips?.parent) {
+    root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+    const parentRel = inv.clone().multiply(hips.parent.matrixWorld); const pq = new THREE.Quaternion(); parentRel.decompose(new THREE.Vector3(), pq, new THREE.Vector3());
+    rig = { hips, pq, parentInv: parentRel.clone().invert(), restW: pq.clone().multiply(hips.quaternion), restPos: hips.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv) };
+  }
   const mixer = new THREE.AnimationMixer(root);
   const clip = (n: string) => src.animations.find(a => a.name.toLowerCase() === n);
   const idle = clip('idle') && mixer.clipAction(clip('idle')), run = clip('run') && mixer.clipAction(clip('run')), walk = clip('walk') && mixer.clipAction(clip('walk'));
   for (const a of [idle, run, walk]) if (a) { a.play(); a.setEffectiveWeight(0); }
   idle?.setEffectiveWeight(1);
-  return { root, mixer, idle, run, walk, rightHand: bone(root, 'RightHand') };
+  return { root, mixer, idle, run, walk, rightHand: bone(root, 'RightHand'), rig };
 }

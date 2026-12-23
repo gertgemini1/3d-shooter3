@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { audio } from './audio';
+import { fitClip, rigMeta, stopMove } from './moves';
 
 export const FIN_LEN = 5;
 const T_LEAP = 1.3, T_CUT = 2.2, T_KICK_START = 3.0, T_KICK = 3.5, T_RETURN = 4.3;
@@ -14,7 +15,7 @@ export function loadFinisherClips() {
     const loader = new FBXLoader(); const out: Record<string, THREE.AnimationClip> = {};
     await Promise.all(['leap_attack', 'spin_attack', 'kick'].map(async n => {
       const g = await loader.loadAsync(`/assets/anims/${n}.fbx`); const c = g.animations[0];
-      c.tracks = c.tracks.filter(t => t.name.endsWith('.quaternion')); c.name = n; out[n] = c;
+      c.tracks = c.tracks.filter(t => t.name.endsWith('.quaternion')); c.name = 'fin_' + n; c.userData = { rig: rigMeta(g) }; out[n] = c;
     }));
     return out;
   })();
@@ -41,9 +42,11 @@ export class Finisher {
     this.start.copy(p.pos); this.dir.copy(v.pos).sub(p.pos).setY(0).normalize(); this.side.set(this.dir.z, 0, -this.dir.x);
     this.end.copy(v.pos).addScaledVector(this.dir, -1.05); this.end.y = v.pos.y;
     v.yaw = Math.atan2(this.dir.x, this.dir.z); // face the attacker
+    // The execution is the victim's death: no kick, jump or daze playing underneath it.
+    v.stun = 0; v.vel.set(0, 0, 0); if (v.char) { stopMove(v.char); v.char.root.rotation.set(0, v.yaw + Math.PI, 0); }
     me.mixer.stopAllAction(); if (me.root.parent !== arena.scene) arena.scene.add(me.root); me.root.visible = true; me.root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
     const speed = { leap_attack: clips.leap_attack.duration / T_LEAP, spin_attack: clips.spin_attack.duration / (T_KICK_START - T_LEAP), kick: clips.kick.duration / (T_RETURN - T_KICK_START) };
-    for (const [n, c] of Object.entries(clips)) { const a = me.mixer.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed[n]; this.actions[n] = a; }
+    for (const [n, c] of Object.entries(clips)) { const a = me.mixer.clipAction(fitClip(me, c)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed[n]; this.actions[n] = a; }
     this.actions.leap_attack.reset().play();
     audio.play('sword', { volume: 0.6, rate: 0.8 });
   }
@@ -59,8 +62,8 @@ export class Finisher {
     if (this.cut && !this.kicked && t >= T_KICK) this.doKick();
     // Attacker body
     const yaw = Math.atan2(-this.dir.x, -this.dir.z);
-    if (t < T_LEAP) { const u = ease(t / T_LEAP); _v.copy(this.start).lerp(this.end, u); _v.y += Math.sin(Math.PI * (t / T_LEAP)) * 1.4; me.root.position.copy(_v); } else me.root.position.copy(this.end);
-    me.root.rotation.y = yaw + Math.PI; me.mixer.update(dt);
+    if (t < T_LEAP) { const u = ease(t / T_LEAP); _v.copy(this.start).lerp(this.end, u); _v.y = this.end.y; me.root.position.copy(_v); } else me.root.position.copy(this.end);
+    me.root.position.y = this.end.y; me.root.rotation.set(0, Math.atan2(this.dir.x, this.dir.z), 0); me.mixer.update(dt);
     if (!this.cut && this.victim.char) { const c = this.victim.char; c.root.position.copy(this.victim.pos); c.root.rotation.y = this.victim.yaw + Math.PI; }
     this.camera(dt, yaw);
     if (t >= FIN_LEN) this.finish(yaw);
