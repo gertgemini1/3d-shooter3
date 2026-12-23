@@ -9,12 +9,14 @@ import { WEAPONS } from '../game/weapons';
 import { MAX_PLAYERS, randomBot, type Settings } from '../game/settings';
 import type { BotConfig } from '../game/arena';
 import { MapThumb } from './MapThumb';
+import { useSourceChoice } from './SourceChoice';
 import { FIELD, Label, PlatePanel, Scene, SceneHeader } from './Scene';
 
 interface Props { settings: Settings; setSettings: (s: Settings) => void; profile: Profile | null; onBack: () => void; onStart: () => void; onEquip: (w: number) => void }
 
 
-export function MatchSetup({ settings, setSettings, profile, onBack, onStart, onEquip }: Props) {
+export function MatchSetup({ settings, setSettings, profile, onBack, onStart: start, onEquip }: Props) {
+  const { begin: onStart, dialog } = useSourceChoice(start);
   const s = settings; const up = (p: Partial<Settings>) => setSettings({ ...s, ...p });
   const setBot = (i: number, p: Partial<BotConfig>) => up({ bots: s.bots.map((b, j) => (j === i ? { ...b, ...p } : b)) });
   const addBot = () => s.bots.length < MAX_PLAYERS - 1 && up({ bots: [...s.bots, randomBot(s.bots.map(b => b.name), s.bots.at(-1)?.skill ?? 1)] });
@@ -22,6 +24,7 @@ export function MatchSetup({ settings, setSettings, profile, onBack, onStart, on
   const map = MAPS.find(m => m.id === s.mapId) ?? MAPS[0];
   return (
     <Scene>
+      {dialog}
       <SceneHeader title="Deploy" onBack={onBack} right={<button onClick={onStart} className="plate is-on flex items-center gap-3 px-8 py-3 font-display text-2xl uppercase tracking-wide"><Swords className="h-6 w-6" /> Start match</button>} />
       <PlatePanel title="Battlefield" icon={<MapIcon className="h-6 w-6 text-primary" />}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

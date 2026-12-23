@@ -57,3 +57,27 @@ export async function downloadOffline(onProgress: (loaded: number, total: number
   if (navigator.storage?.persist) await navigator.storage.persist().catch(() => false);
 }
 export const clearOffline = () => caches.delete(OFFLINE_CACHE);
+
+/** 'local' plays from the saved offline copy, 'web' streams files from the server. */
+export async function setSource(mode: 'local' | 'web') {
+  if (!('caches' in window)) return;
+  await (await caches.open(OFFLINE_CACHE)).put('/__ir-source', new Response(mode));
+  localStorage.setItem('ir-source', mode);
+}
+export const lastSource = () => (localStorage.getItem('ir-source') as 'local' | 'web' | null) ?? 'local';
+export async function offlineReady() { try { const s = await offlineStatus(); return s.supported && s.total > 0 && s.done === s.total; } catch { return false; } }
+
+const BAKE = 'as-bake-offline';
+export const bakeEnabled = () => localStorage.getItem(BAKE) === '1';
+export const setBake = (on: boolean) => localStorage.setItem(BAKE, on ? '1' : '0');
+/** Overwrite a saved game file in the offline copy (e.g. a custom pistol sound becomes the standard one). */
+export async function bakeFile(url: string, data: ArrayBuffer, type: string) {
+  if (!('caches' in window) || !(await caches.has(OFFLINE_CACHE))) return false;
+  await (await caches.open(OFFLINE_CACHE)).put(url, new Response(data, { headers: { 'content-type': type || 'audio/mpeg' } }));
+  return true;
+}
+/** Put the original file back into the offline copy. */
+export async function unbakeFile(url: string) {
+  if (!('caches' in window) || !(await caches.has(OFFLINE_CACHE))) return;
+  const r = await fetch(url, { cache: 'reload', headers: { 'x-ir-bypass': '1' } }); if (r.ok) await (await caches.open(OFFLINE_CACHE)).put(url, r);
+}

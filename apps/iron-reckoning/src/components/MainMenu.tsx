@@ -6,6 +6,7 @@ import { Input } from '@project/components/ui/input';
 import type { Profile } from '../game/economy';
 import { WEAPON_COUNT } from '../game/weapons';
 import { Embers } from './Embers';
+import { Atmosphere } from './Atmosphere';
 import { IronTitle } from './IronTitle';
 import '../game/install';
 
@@ -18,6 +19,7 @@ export function MainMenu({ auth, profile, loading, onRename, go }: Props) {
   return (
     <div className="relative min-h-screen">
       <img src="https://images.fillout.com/963798/7g7bfjsdf3/generated-images/9ezLfYsei9mrCVF9KVzTec/img_6m6WyGHkGNSCdZKX.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_center]" />
+      <Atmosphere />
       <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
       <div className="grain absolute inset-0" />

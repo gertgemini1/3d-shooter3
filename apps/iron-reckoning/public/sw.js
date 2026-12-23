@@ -13,7 +13,12 @@ self.addEventListener('fetch', e => {
   if (url.origin === self.location.origin && /^\/(_serverFn|auth|api|_zite|__zite)/.test(url.pathname)) return;
 
   if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req)));
+    if (req.headers.get('x-ir-bypass')) return;
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE); const mode = await c.match('/__ir-source').then(r => (r ? r.text() : 'local'));
+      if (mode === 'web') { try { const res = await fetch(req); if (res.ok) return res; } catch { /* offline: fall back to the saved copy */ } }
+      return (await caches.match(req, { ignoreSearch: true })) || fetch(req);
+    })());
     return;
   }
   // Everything else (page, code, fonts, menu art): network first, cached copy when offline.

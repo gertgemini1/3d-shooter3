@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipBack, SkipForward, Upload, Undo2, Volume2, VolumeX } from 'lucide-react';
 import { toast } from 'sonner';
+import { Switch } from '@project/components/ui/switch';
+import { bakeEnabled, offlineReady, setBake } from '../game/install';
 import { audio, SFX_GROUPS, SFX_LABELS, TRACKS, type SfxName } from '../game/audio';
 
 export function MusicPanel() {
@@ -39,6 +41,8 @@ export function SoundsPanel() {
   const [, tick] = useState(0); const refresh = () => tick(n => n + 1);
   useEffect(() => { void audio.init().then(refresh); }, []);
   return (
+    <div className="space-y-6">
+    <BakeToggle />
     <div className="grid gap-6 md:grid-cols-2">
       {SFX_GROUPS.map(g => (
         <div key={g.id}>
@@ -47,6 +51,25 @@ export function SoundsPanel() {
         </div>
       ))}
     </div>
+    </div>
+  );
+}
+
+function BakeToggle() {
+  const [on, setOn] = useState(false); const [ready, setReady] = useState(false);
+  useEffect(() => { setOn(bakeEnabled()); void offlineReady().then(setReady); }, []);
+  const toggle = async (v: boolean) => {
+    setBake(v); setOn(v);
+    if (v) { const n = await audio.bakeAll(); if (n) toast.success(`${n} custom sound${n > 1 ? 's' : ''} saved into your offline game`); }
+  };
+  return (
+    <label className="flex items-start gap-3 rounded bg-black/30 p-3">
+      <Switch checked={on} onCheckedChange={v => void toggle(v)} disabled={!ready} className="mt-0.5" />
+      <span className="min-w-0">
+        <span className="block font-cond font-bold uppercase tracking-wider">Save my sounds into the offline game</span>
+        <span className="block font-cond text-sm text-white/60">{ready ? 'Sounds you upload automatically replace the standard files in your saved copy. Restoring a sound puts the original back.' : 'Download the game for offline play (Install section below) to use this.'}</span>
+      </span>
+    </label>
   );
 }
 

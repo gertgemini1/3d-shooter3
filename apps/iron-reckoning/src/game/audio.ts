@@ -1,3 +1,4 @@
+import { bakeEnabled, bakeFile, unbakeFile } from './install';
 import type { Sfx } from './weapons';
 
 export type Category = 'master' | 'music' | 'weapons' | 'impacts' | 'voice' | 'interface';
@@ -81,8 +82,15 @@ export class AudioManager {
     const buf = await this.ctx!.decodeAudioData(data.slice(0));
     await idb('readwrite', st => st.put({ name: file.name, data } satisfies Custom, k));
     this.buffers.set(k, buf); this.custom.set(k, file.name);
+    if (bakeEnabled()) await bakeFile(`/assets/sfx/${SFX[k][0]}`, data, file.type).catch(() => false);
   }
-  async restore(k: SfxName) { await this.init(); await idb('readwrite', st => st.delete(k)); this.custom.delete(k); await this.loadDefault(k); }
+  /** Writes every custom sound into the offline copy as the game's standard file. */
+  async bakeAll() {
+    let n = 0;
+    for (const k of this.custom.keys()) { const c = await idb<Custom | undefined>('readonly', st => st.get(k)); if (c && await bakeFile(`/assets/sfx/${SFX[k][0]}`, c.data, '')) n++; }
+    return n;
+  }
+  async restore(k: SfxName) { await this.init(); await idb('readwrite', st => st.delete(k)); this.custom.delete(k); await unbakeFile(`/assets/sfx/${SFX[k][0]}`).catch(() => {}); await this.loadDefault(k); }
   preview(k: SfxName) { void this.resume().then(() => { const m = this.muted.has(k); this.muted.delete(k); this.play(k, { throttle: 0, jitter: 0 }); if (m) this.muted.add(k); }); }
   /** Jukebox: play a chosen track now; it also becomes the menu theme. */
   async playTrack(file: string) {
