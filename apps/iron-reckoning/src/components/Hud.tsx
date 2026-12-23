@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { Shield, Heart, Skull, Zap, Flame } from 'lucide-react';
 import type { FeedItem, Hud, ScoreRow } from '../game/arena';
 
@@ -10,6 +11,7 @@ export function HudView({ hud, feed, toasts }: { hud: Hud; feed: FeedItem[]; toa
     <div className="hud-text pointer-events-none absolute inset-0 text-white">
       {hud.visor && <div className="absolute inset-0 bg-emerald-400/15 mix-blend-color" />}
       <WeaponBar hud={hud} />
+      {hud.vehiclePrompt && <div className="hud-text absolute left-1/2 top-[58%] -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-lg uppercase tracking-wide text-primary">{hud.vehiclePrompt}</div>}
       {hud.hurt > 0 && <div className="absolute inset-0" style={{ boxShadow: `inset 0 0 ${120 + hud.hurt * 160}px rgba(170,0,0,${Math.min(0.75, hud.hurt)})` }} />}
       {hud.hurtDir !== null && hud.hurt > 0.05 && <div className="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2" style={{ transform: `translate(-50%,-50%) rotate(${hud.hurtDir}rad)` }}><div className="mx-auto h-3 w-20 rounded-full bg-red-600/80 blur-[2px]" style={{ opacity: hud.hurt }} /></div>}
       {hud.scoped ? <Scope /> : !hud.dead && <Crosshair gap={gap} zoom={hud.zoom} />}
@@ -113,15 +115,44 @@ function WeaponBar({ hud }: { hud: Hud }) {
           <img src={hud.face} alt="" className={`h-full w-full object-cover ${low ? 'sepia saturate-[4] hue-rotate-[-30deg]' : ''}`} />
         </div>
       )}
-      <div className="flex flex-wrap justify-center gap-1">
-        {hud.slots.map((s, i) => (
-          <div key={s.id} className={`relative w-16 rounded border px-0.5 pb-0.5 ${s.active ? 'border-primary bg-black/60' : 'border-white/10 bg-black/40'}`}>
-            <span className="absolute left-0.5 top-0 text-[9px] text-white/60">{i < 9 ? i + 1 : ''}</span>
-            {s.thumb ? <img src={s.thumb} alt={s.name} className={`h-8 w-full object-contain ${s.active ? '' : 'opacity-60 grayscale'}`} /> : <div className="h-8" />}
-            <div className={`truncate text-center text-[10px] tabular-nums ${s.active ? 'text-white' : 'text-white/50'}`}>{hud.infAmmo ? '∞' : s.mag + s.reserve}</div>
-          </div>
-        ))}
-      </div>
+      {hud.vehicle ? <VehiclePanel v={hud.vehicle} /> : <Carousel hud={hud} />}
+    </div>
+  );
+}
+
+/** Four weapons in view at a time; cycling rotates them through a shallow arc, the active one front and centre. */
+function Carousel({ hud }: { hud: Hud }) {
+  const n = hud.slots.length; const cur = Math.max(0, hud.slots.findIndex(s => s.active)); const show = Math.min(4, n);
+  const offs = n <= 4 ? hud.slots.map((_, i) => i - cur) : [-1, 0, 1, 2];
+  return (
+    <div className="relative h-16 w-[19rem] [perspective:700px]">
+      <AnimatePresence initial={false}>
+        {offs.slice(0, show).map(o => {
+          const i = (cur + o + n) % n; const s = hud.slots[i]; const on = o === 0;
+          return (
+            <motion.div key={s.id} className="absolute left-1/2 top-0 w-20 text-center" style={{ marginLeft: -40 }}
+              initial={{ opacity: 0, x: (o > 0 ? 1 : -1) * 190, rotateY: o > 0 ? -60 : 60, scale: 0.6 }}
+              animate={{ opacity: on ? 1 : 0.55 - Math.abs(o) * 0.1, x: o * 74, rotateY: o * -28, scale: on ? 1.15 : 0.8, zIndex: 10 - Math.abs(o) }}
+              exit={{ opacity: 0, x: (o > 0 ? 1 : -1) * 190, rotateY: o > 0 ? -60 : 60, scale: 0.6 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 30 }}>
+              {s.thumb ? <img src={s.thumb} alt={s.name} className={`h-10 w-full object-contain drop-shadow-[0_3px_4px_rgba(0,0,0,.9)] ${on ? '' : 'grayscale'}`} /> : <div className="h-10" />}
+              <div className={`hud-text text-xs tabular-nums ${on ? 'text-white' : 'text-white/60'}`}>{hud.infAmmo ? '∞' : s.mag + s.reserve}</div>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function VehiclePanel({ v }: { v: NonNullable<Hud['vehicle']> }) {
+  const pct = v.hp / v.max;
+  return (
+    <div className="w-80 rounded-md border border-white/15 bg-black/55 px-4 py-2 text-white backdrop-blur">
+      <div className="flex items-baseline justify-between gap-2"><span className="hud-text text-xl uppercase">{v.name}</span><span className="font-mono text-xs text-white/60">{v.speed} km/h{v.alt !== null ? ` · ${v.alt} m` : ''}</span></div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded bg-white/10"><div className={`h-full ${pct < 0.3 ? 'bg-red-500' : 'bg-primary'}`} style={{ width: `${pct * 100}%` }} /></div>
+      <div className="mt-2 flex flex-wrap gap-1">{v.weapons.map((w, i) => <span key={w} className={`rounded px-1.5 py-0.5 font-cond text-xs font-bold uppercase ${i === v.idx ? 'bg-primary text-primary-foreground' : 'bg-white/10 text-white/60'}`}>{w}</span>)}</div>
+      <div className="mt-1 font-cond text-[11px] uppercase tracking-wider text-white/45">X / wheel: weapon · V: get out</div>
     </div>
   );
 }

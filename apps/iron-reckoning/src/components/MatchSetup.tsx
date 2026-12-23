@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MAPS } from '../game/maps';
 import { HEROES } from '../game/characters';
 import { SKILLS, type Profile } from '../game/economy';
+import { RankBadge } from './RankBadge';
 import { WEAPONS } from '../game/weapons';
 import { MAX_PLAYERS, randomBot, type Settings } from '../game/settings';
 import type { BotConfig } from '../game/arena';
@@ -11,7 +12,7 @@ import { MapThumb } from './MapThumb';
 import { FIELD, Label, PlatePanel, Scene, SceneHeader } from './Scene';
 
 interface Props { settings: Settings; setSettings: (s: Settings) => void; profile: Profile | null; onBack: () => void; onStart: () => void; onEquip: (w: number) => void }
-const SKILL_COLORS = ['text-emerald-400', 'text-sky-400', 'text-yellow-400', 'text-orange-500', 'text-red-500'];
+
 
 export function MatchSetup({ settings, setSettings, profile, onBack, onStart, onEquip }: Props) {
   const s = settings; const up = (p: Partial<Settings>) => setSettings({ ...s, ...p });
@@ -52,8 +53,8 @@ export function MatchSetup({ settings, setSettings, profile, onBack, onStart, on
                   <SelectContent>{HEROES.map((h, j) => <SelectItem key={j} value={String(j)}>{h.name} · {h.title}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={String(b.skill)} onValueChange={v => setBot(i, { skill: Number(v) })}>
-                  <SelectTrigger className={`h-9 w-36 ${FIELD} ${SKILL_COLORS[b.skill]}`}><SelectValue /></SelectTrigger>
-                  <SelectContent>{SKILLS.map((k, j) => <SelectItem key={k.id} value={String(j)}>{k.label}</SelectItem>)}</SelectContent>
+                  <SelectTrigger className={`h-9 w-40 ${FIELD}`}><SelectValue /></SelectTrigger>
+                  <SelectContent>{SKILLS.map((k, j) => <SelectItem key={k.id} value={String(j)}><span className="flex items-center gap-2"><RankBadge skill={j} className="h-5 w-5" />{k.label}</span></SelectItem>)}</SelectContent>
                 </Select>
                 <div className="ml-auto flex">
                   <button className="grid h-9 w-9 place-items-center rounded text-white/70 transition hover:bg-white/10 hover:text-primary" aria-label="Randomise" onClick={() => setBot(i, { ...randomBot(s.bots.filter((_, j) => j !== i).map(x => x.name), b.skill) })}><Dices className="h-5 w-5" /></button>
@@ -63,7 +64,7 @@ export function MatchSetup({ settings, setSettings, profile, onBack, onStart, on
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 font-cond text-sm font-bold uppercase tracking-wider text-white/70">Set all to:
-            {SKILLS.map((k, j) => <button key={k.id} className={`rounded border-2 border-black/70 bg-black/50 px-3 py-1 font-cond text-sm font-bold uppercase tracking-wider transition hover:bg-white/10 ${SKILL_COLORS[j]}`} onClick={() => up({ bots: s.bots.map(b => ({ ...b, skill: j })) })}>{k.label}</button>)}
+            {SKILLS.map((k, j) => <button key={k.id} className={`rounded border-2 border-black/70 bg-black/50 px-3 py-1 font-cond text-sm font-bold uppercase tracking-wider transition hover:bg-white/10 flex items-center gap-1.5 text-white/85`} onClick={() => up({ bots: s.bots.map(b => ({ ...b, skill: j })) })}><RankBadge skill={j} className="h-5 w-5" />{k.label}</button>)}
           </div>
         </PlatePanel>
         <PlatePanel title="Loadout" icon={<SlidersHorizontal className="h-6 w-6 text-primary" />} className="self-start">

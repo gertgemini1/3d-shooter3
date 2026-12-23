@@ -8,19 +8,19 @@ import type { MatchReport, Profile } from '../game/economy';
 import type { Settings } from '../game/settings';
 import { HudView, Scoreboard } from './Hud';
 import { EndScreen } from './EndScreen';
-import { CONTROLS } from './OptionsPanel';
+import { CONTROLS, OptionsPanel } from './OptionsPanel';
 import { MapThumb } from './MapThumb';
 import { CheatMenu, CHEATS } from './CheatMenu';
 
 type End = Extract<ArenaEvent, { type: 'end' }>;
-interface Props { net?: { link: any; peer: { name: string; hero: number } }; settings: Settings; profile: Profile; record: (r: MatchReport) => Promise<{ credits: number; reward: number | null }>; onQuit: () => void; onRematch: () => void }
+interface Props { net?: { link: any; peer: { name: string; hero: number } }; settings: Settings; setSettings?: (s: Settings) => void; profile: Profile; record: (r: MatchReport) => Promise<{ credits: number; reward: number | null }>; onQuit: () => void; onRematch: () => void }
 
-export function Play({ net, settings, profile, record, onQuit, onRematch }: Props) {
+export function Play({ net, settings, setSettings, profile, record, onQuit, onRematch }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null); const mini = useRef<HTMLCanvasElement>(null); const arena = useRef<Arena | null>(null);
   const [load, setLoad] = useState({ progress: 0, label: 'Preparing' }); const [ready, setReady] = useState(false); const [err, setErr] = useState('');
   const [hud, setHud] = useState<Hud | null>(null); const [feed, setFeed] = useState<(FeedItem & { at: number })[]>([]); const [toasts, setToasts] = useState<{ id: number; text: string; tone: string }[]>([]);
   const [locked, setLocked] = useState(false); const [started, setStarted] = useState(false); const [score, setScore] = useState<ScoreRow[]>([]); const [end, setEnd] = useState<End | null>(null);
-  const [cheats, setCheats] = useState(false); const cheatsRef = useRef(false); cheatsRef.current = cheats;
+  const [opts, setOpts] = useState(false); const [live, setLive] = useState(settings); const [cheats, setCheats] = useState(false); const cheatsRef = useRef(false); cheatsRef.current = cheats;
   const map = mapById(settings.mapId);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -33,7 +33,7 @@ export function Play({ net, settings, profile, record, onQuit, onRematch }: Prop
   }, []);
   useEffect(() => {
     let tid = 0;
-    const a = new Arena(canvas.current!, { mapId: settings.mapId, bots: settings.bots, fragLimit: settings.fragLimit, timeLimit: settings.timeLimit, hero: settings.hero, callsign: profile.callsign, primary: profile.equipped, quality: settings.quality, sens: settings.sens, fov: settings.fov, net }, e => {
+    const a = new Arena(canvas.current!, { mapId: settings.mapId, bots: settings.bots, fragLimit: settings.fragLimit, timeLimit: settings.timeLimit, hero: settings.hero, callsign: profile.callsign, primary: profile.equipped, quality: settings.quality, sens: settings.sens, fov: settings.fov, botSpeed: settings.botSpeed ?? 1, net }, e => {
       if (e.type === 'loading') setLoad({ progress: e.progress, label: e.label });
       else if (e.type === 'ready') setReady(true);
       else if (e.type === 'hud') setHud(e.hud);
@@ -59,13 +59,29 @@ export function Play({ net, settings, profile, record, onQuit, onRematch }: Prop
       {!ready && !err && <Loading map={map.id} name={map.name} sub={map.sub} {...load} />}
       {err && <Overlay><p className="text-lg">{err}</p><Button onClick={onQuit} className="mt-4">Back to menu</Button></Overlay>}
       {cheats && ready && !end && <CheatMenu onCheat={id => arena.current?.cheat(id)} onClose={() => { setCheats(false); deploy(); }} />}
-      {ready && !locked && !end && !cheats && (
+      {ready && !locked && !end && !cheats && !started && (
         <Overlay>
-          <h2 className="font-display text-5xl uppercase text-white">{started ? 'Paused' : map.name}</h2>
-          <p className="mt-2 text-white/60">{started ? 'The match is frozen while you are away.' : `${settings.bots.length + 1} combatants · first to ${settings.fragLimit} frags · ${settings.timeLimit / 60} minutes`}</p>
+          <h2 className="font-display text-5xl uppercase text-white">{map.name}</h2>
+          <p className="mt-2 text-white/60">{`${settings.bots.length + 1} combatants · first to ${settings.fragLimit} frags · ${settings.timeLimit / 60} minutes`}</p>
           <div className="mt-6 grid max-w-xl grid-cols-2 gap-x-8 gap-y-1 text-left text-sm">{CONTROLS.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><span className="font-mono text-primary">{k}</span><span className="text-right text-white/60">{v}</span></div>)}</div>
-          <div className="mt-8 flex gap-3"><Button size="lg" onClick={deploy} className="font-display text-lg uppercase">{started ? 'Resume' : 'Click to deploy'}</Button><Button size="lg" variant="outline" onClick={onQuit}>Quit match</Button></div>
+          <div className="mt-8 flex gap-3"><Button size="lg" onClick={deploy} className="font-display text-lg uppercase">Click to deploy</Button><Button size="lg" variant="outline" onClick={onQuit}>Quit match</Button></div>
         </Overlay>
+      )}
+      {ready && !locked && !end && !cheats && started && !opts && (
+        <Overlay>
+          <h2 className="distress font-display text-6xl uppercase text-white">Paused</h2>
+          <p className="mt-1 font-cond text-base font-semibold uppercase tracking-[0.2em] text-white/55">The match is frozen while you are away</p>
+          <div className="mt-8 flex w-full max-w-sm flex-col gap-3">
+            <button className="plate is-on py-3 font-display text-2xl uppercase" onClick={deploy}>Resume</button>
+            <button className="plate py-3 font-display text-2xl uppercase" onClick={() => setOpts(true)}>Options</button>
+            <button className="plate py-3 font-display text-2xl uppercase text-red-300" onClick={onQuit}>Exit to main menu</button>
+          </div>
+        </Overlay>
+      )}
+      {ready && !locked && !end && opts && (
+        <div className="absolute inset-0 z-30 overflow-y-auto">
+          <OptionsPanel settings={live} backLabel="Back" onBack={() => setOpts(false)} setSettings={n => { setLive(n); setSettings?.(n); arena.current?.setOptions({ sens: n.sens, fov: n.fov, botSpeed: n.botSpeed }); }} />
+        </div>
       )}
       {end && <EndScreen end={end} hero={HEROES[settings.hero]} record={record} onQuit={onQuit} onRematch={onRematch} />}
     </div>

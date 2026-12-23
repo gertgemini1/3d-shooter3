@@ -12,13 +12,15 @@ export const CHEATS: { id: string; key: string; label: string; note: string }[] 
   { id: 'quad', key: '0', label: 'Quad damage', note: '+30 seconds each use' },
   { id: 'noreload', key: '-', label: 'Never reload', note: 'Mag refills straight from reserve (toggle)' },
   { id: 'fast', key: '=', label: '2x weapon speed', note: 'Double fire rate and reload speed (toggle)' },
+  { id: 'fast4', key: '[', label: '4x weapon speed', note: 'Quadruple fire rate and reload (toggle)' },
+  { id: 'fast8', key: ']', label: '8x weapon speed', note: 'Eight times fire rate and reload (toggle)' },
+  { id: 'dmg8', key: 'K', label: '8x weapon damage', note: 'Every hit lands eight times harder (toggle)' },
   { id: 'moon', key: 'M', label: 'Moon jump', note: 'Jump again in mid-air, higher each time (toggle)' },
 ];
 
 export function CheatMenu({ onCheat, onClose }: { onCheat: (id: string) => void; onClose: () => void }) {
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
-      <svg className="absolute h-0 w-0" aria-hidden><filter id="distress"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" /></filter></svg>
       <div className="grain pointer-events-none absolute inset-0" />
       <section className="plate static relative my-auto w-full max-w-2xl text-white">
         <span className="bolt-b left-2" /><span className="bolt-b right-2" />
@@ -36,7 +38,8 @@ export function CheatMenu({ onCheat, onClose }: { onCheat: (id: string) => void;
             </button>
           ))}
         </div>
-        <button className="plate is-on mt-5 w-full py-3 font-display text-2xl uppercase" onClick={onClose}>Resume</button>
+        <button className="plate mt-4 w-full py-3 font-display text-2xl uppercase text-primary" onClick={() => onCheat('all')}>Activate all cheats</button>
+        <button className="plate is-on mt-3 w-full py-3 font-display text-2xl uppercase" onClick={onClose}>Resume</button>
       </section>
     </div>
   );

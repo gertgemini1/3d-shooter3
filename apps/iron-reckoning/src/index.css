@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Black+Ops+One&family=Special+Elite&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -74,7 +74,12 @@
   .font-display { font-family: var(--font-display); letter-spacing: 0.04em; }
   .font-cond { font-family: var(--font-cond); }
   /* Hand-painted look: rough the edges of type and plates with a noise displacement. */
-  .distress { filter: url(#distress); }
+  .distress { text-shadow: 0 1px 0 hsl(40 30% 90% / .12), 0 2px 0 hsl(20 25% 4% / .9), 0 6px 14px hsl(0 0% 0% / .55); }
+  .credit-ink { font-family: 'Special Elite', var(--font-cond); color: hsl(38 45% 84%); text-shadow: 0 2px 0 hsl(20 25% 4% / .9), 0 0 18px hsl(24 90% 40% / .35); }
+  .title-iron { font-family: 'Black Ops One', var(--font-display); background: linear-gradient(100deg, hsl(210 8% 42%) 0%, hsl(210 10% 88%) 22%, hsl(210 8% 52%) 38%, hsl(200 12% 96%) 50%, hsl(210 8% 46%) 62%, hsl(210 10% 80%) 80%, hsl(210 8% 40%) 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1px hsl(210 10% 92% / .35); filter: drop-shadow(0 3px 0 hsl(20 20% 5%)) drop-shadow(0 10px 18px hsl(0 0% 0% / .7)); animation: sheen 7s ease-in-out infinite; }
+  .title-reck { font-family: 'Black Ops One', var(--font-display); background: linear-gradient(180deg, hsl(48 100% 72%) 0%, hsl(32 100% 55%) 45%, hsl(12 90% 42%) 75%, hsl(0 80% 28%) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 hsl(15 60% 8%)) drop-shadow(0 0 16px hsl(24 100% 50% / .55)); animation: forge 3.2s ease-in-out infinite; }
+  @keyframes sheen { 0%,100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
+  @keyframes forge { 0%,100% { filter: drop-shadow(0 2px 0 hsl(15 60% 8%)) drop-shadow(0 0 14px hsl(24 100% 50% / .45)); } 50% { filter: drop-shadow(0 2px 0 hsl(15 60% 8%)) drop-shadow(0 0 26px hsl(30 100% 55% / .8)); } }
   .title-ink { color: hsl(40 30% 88%); text-shadow: 0 3px 0 hsl(20 20% 6% / .9), 0 0 30px hsl(0 0% 0% / .6); }
   /* Rusted steel sign plate, bolted to wooden posts. */
   .plate { position: relative; isolation: isolate; border-radius: 6px; color: hsl(40 25% 90%);

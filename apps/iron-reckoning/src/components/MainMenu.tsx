@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Users, Crosshair, LogIn, LogOut, Settings2, Swords, Trophy, Warehouse, Pencil, Check } from 'lucide-react';
+import { Users, LogIn, LogOut, Settings2, Swords, Trophy, Warehouse, Pencil, Check } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import type { Profile } from '../game/economy';
 import { WEAPON_COUNT } from '../game/weapons';
+import { Embers } from './Embers';
 
 interface Props {
   auth: { user: { firstName?: string | null; email: string } | null; signIn: () => void; signOut: () => void };
@@ -15,18 +16,16 @@ export function MainMenu({ auth, profile, loading, onRename, go }: Props) {
   return (
     <div className="relative min-h-screen">
       <img src="https://images.fillout.com/963798/7g7bfjsdf3/generated-images/9ezLfYsei9mrCVF9KVzTec/img_6m6WyGHkGNSCdZKX.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_center]" />
-      <svg className="absolute h-0 w-0" aria-hidden><filter id="distress"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" /></filter></svg>
       <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
       <div className="grain absolute inset-0" />
+      <Embers />
       <div className="relative z-10 flex min-h-screen flex-col justify-between gap-10 px-6 py-8 sm:px-12 lg:px-20">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm uppercase tracking-[0.3em] text-white/60"><Crosshair className="h-4 w-4 text-primary" /> Deathmatch · up to 12 players</div>
+        <header className="flex flex-wrap items-center justify-end gap-4">
           <AccountChip auth={auth} />
         </header>
         <motion.main initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }} className="max-w-xl">
-          <p className="font-cond text-base font-bold uppercase tracking-[0.5em] text-primary">Arena</p>
-          <h1 className="distress title-ink font-display text-7xl uppercase leading-[0.85] sm:text-9xl">Iron<br />Reckoning</h1>
+          <Title />
           <nav className="relative mt-10 flex max-w-sm flex-col gap-4 px-3 py-2">
             <span className="post left-6" /><span className="post right-6" />
             <MenuButton primary icon={<Swords className="h-5 w-5" />} label="Deploy" hint="Pick a map and set up the bots" onClick={() => go('setup')} disabled={!profile} />
@@ -37,7 +36,7 @@ export function MainMenu({ auth, profile, loading, onRename, go }: Props) {
         </motion.main>
         <footer className="flex flex-wrap items-end justify-between gap-6">
           {profile ? <ProfileCard profile={profile} onRename={onRename} guest={!auth.user} /> : <div className="text-white/50">{loading ? 'Loading your service record…' : ''}</div>}
-          <p className="font-cond text-sm uppercase tracking-[0.2em] text-white/60">Game and Music created by Carl Gardiner Dec 2026</p>
+          <p className="credit-ink text-xl tracking-wide sm:text-2xl">Game and Music created by Carl Gardiner Dec 2026</p>
         </footer>
       </div>
     </div>
@@ -93,3 +92,18 @@ function ProfileCard({ profile, onRename, guest }: { profile: Profile; onRename:
 const Stat = ({ label, value, accent, icon }: { label: string; value: string; accent?: boolean; icon?: boolean }) => (
   <div><div className="text-[11px] uppercase tracking-wider text-white/45">{label}</div><div className={`flex items-center gap-1 font-display text-xl ${accent ? 'text-primary' : ''}`}>{icon && <Trophy className="h-4 w-4 text-yellow-400" />}{value}</div></div>
 );
+
+/** Brushed-steel IRON over a forge-hot RECKONING, split by a blade line with a riveted emblem. */
+function Title() {
+  return (
+    <h1 className="select-none uppercase leading-[0.85]" aria-label="Iron Reckoning">
+      <span className="title-iron block text-[5.5rem] tracking-[0.06em] sm:text-[9rem]">Iron</span>
+      <span className="my-2 flex items-center gap-3" aria-hidden>
+        <span className="h-[3px] flex-1 bg-gradient-to-r from-transparent via-orange-500/80 to-orange-300" />
+        <svg viewBox="0 0 40 40" className="h-9 w-9 drop-shadow-[0_0_8px_rgba(255,140,40,.6)]"><path d="M20 2 L38 20 L20 38 L2 20Z" fill="#1b1714" stroke="#f59e0b" strokeWidth="2" /><path d="M20 9 L31 20 L20 31 L9 20Z" fill="none" stroke="#fcd34d" strokeWidth="1.2" /><path d="M20 12v16M12 20h16" stroke="#fde68a" strokeWidth="2" /><circle cx="20" cy="20" r="3" fill="#ef4444" /></svg>
+        <span className="h-[3px] flex-1 bg-gradient-to-l from-transparent via-orange-500/80 to-orange-300" />
+      </span>
+      <span className="title-reck block text-[3.1rem] tracking-[0.08em] sm:text-[5.2rem]">Reckoning</span>
+    </h1>
+  );
+}

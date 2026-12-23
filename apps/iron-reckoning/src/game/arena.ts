@@ -17,14 +17,16 @@ import { Effects } from './fx';
 import { audio } from './audio';
 import { Finisher, loadFinisherClips } from './finisher';
 import { loadMoves, playMove, stopMove } from './moves';
+import { Vehicles, VEHICLE_WEAPON_NAMES } from './vehicles';
 
 const KICK_T = 0.5, DAZE_T = 3;
 export type Quality = 'ultra' | 'high' | 'medium' | 'low';
 export interface BotConfig { name: string; hero: number; skill: number }
-export interface MatchConfig { mapId: string; bots: BotConfig[]; fragLimit: number; timeLimit: number; hero: number; callsign: string; primary: number; quality: Quality; sens: number; fov: number; net?: { link: any; peer: { name: string; hero: number } } }
+export interface MatchConfig { mapId: string; bots: BotConfig[]; fragLimit: number; timeLimit: number; hero: number; callsign: string; primary: number; quality: Quality; sens: number; fov: number; botSpeed?: number; net?: { link: any; peer: { name: string; hero: number } } }
 export interface ScoreRow { name: string; frags: number; deaths: number; you: boolean; color: string; skill: number }
 export interface Hud {
   hp: number; armor: number; weapon: string; cls: string; color: string; mag: number; reserve: number; reload: number; slots: { id: number; name: string; active: boolean; mag: number; reserve: number; thumb: string }[]; face: string; god: boolean; invis: number; dbl: number; visor: boolean; speedMul: number; infAmmo: boolean;
+  vehicle: { name: string; hp: number; max: number; weapons: string[]; idx: number; speed: number; alt: number | null } | null; vehiclePrompt: string;
   frags: number; place: number; players: number; leader: string; leaderFrags: number; fragLimit: number; timeLeft: number; quad: number; haste: number;
   dead: number; killer: string; hurt: number; hurtDir: number | null; hitAt: number; killAt: number; head: boolean; zoom: boolean; scoped: boolean; countdown: number; spread: number; dash: number; streak: number; sprint: boolean;
 }
@@ -52,7 +54,7 @@ const wrap = (a: number) => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Mat
 /** Must run inside a click or key press: browsers only allow fullscreen from a user action. */
 export function enterFullscreen() {
   const el: any = document.documentElement; if (document.fullscreenElement || (document as any).webkitFullscreenElement) return;
-  try { const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.(); r?.catch?.(() => {}); } catch { /* not allowed right now */ }
+  try { const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.(); r?.then?.(() => (navigator as any).keyboard?.lock?.(['Escape']).catch(() => {}), () => {}); } catch { /* not allowed right now */ }
 }
 
 export class Arena {
@@ -61,7 +63,7 @@ export class Arena {
   keys: Record<string, boolean> = {}; firing = false; fireEdge = false; active = false; fallback = false; ended = false; started = false; raf = 0; clock = new THREE.Timer();
   time = 0; countdown = 3; timeLeft: number; hudT = 0; scoreT = 0; mapT = 0; lightT = 0; hurt = 0; hurtDir = null; hitAt = 0; killAt = 0; headHit = false; shake = 0; recoil = 0; bob = 0; sway = new THREE.Vector2();
   zoom = false; switchT = 0; cleanup: (() => void)[] = []; lightPool: THREE.PointLight[] = []; shadowEvery = 1; frameN = 0; lastSnap = ''; fpsT = 0; fpsN = 0; perf: any = { fps: 0, calls: 0, tris: 0, scale: 1, lean: false, gpu: '' }; lean = false; igpu = false; gpu = ''; scale = 1; maxScale = 1; thumbs: Thumbs | null = null; thumbUrls: Record<number, string> = {}; thumbPending = new Set<number>(); faceUrl = ''; applyNet = false; netEnd = false; netT = 0; scoreT = 0; peerGone = false; weather: any = null; minimap: any = null; mapCanvas: HTMLCanvasElement | null = null;
-  fin: Finisher | null = null; gore: Finisher[] = []; meChar: any = null; finClips: any = null;
+  veh: Vehicles | null = null; fin: Finisher | null = null; gore: Finisher[] = []; meChar: any = null; finClips: any = null;
   feedId = 0; scoreboard = false; projGeo = new THREE.SphereGeometry(1, 12, 10); projMats = new Map<string, THREE.Material>(); pickupGroups = new Map<string, any>();
 
   constructor(public canvas: HTMLCanvasElement, public cfg: MatchConfig, public emit: (e: ArenaEvent) => void) {
@@ -137,6 +139,7 @@ export class Arena {
     step(0.82, 'Arming everyone');
     await Promise.all(WEAPONS.map(w => this.gun(w.id)).slice(0, 0));
     await this.buildPickups();
+    if (!this.map.indoor && !net) { step(0.86, 'Fuelling vehicles'); this.veh = new Vehicles(this); await this.veh.load().catch(e => console.warn('vehicles failed', e)); }
     for (const b of this.bodies) { this.loadout(b); this.respawn(b, true); }
     await this.setViewWeapon(true);
     if (net) this.netInit();
@@ -217,11 +220,15 @@ export class Arena {
     on(window, 'mouseup', (e: MouseEvent) => { if (e.button === 0) this.firing = false; });
     on(window, 'auxclick', (e: Event) => e.preventDefault());
     on(window, 'contextmenu', (e: Event) => e.preventDefault());
-    on(window, 'wheel', (e: WheelEvent) => { if (!this.active) return; this.cycle(this.player, e.deltaY > 0 ? 1 : -1); }, { passive: true });
+    on(window, 'wheel', (e: WheelEvent) => { if (!this.active) return; if (this.player.vehicle) { this.veh?.cycle(this.player); return; } this.cycle(this.player, e.deltaY > 0 ? 1 : -1); }, { passive: true });
     on(window, 'keydown', (e: KeyboardEvent) => {
       if (e.code === 'Tab') { e.preventDefault(); if (!this.scoreboard) { this.scoreboard = true; this.emitScore(); } return; }
       if (!this.active) return;
-      if (e.code === 'Escape' && this.fallback) { this.setActive(false); return; }
+      if (e.code === 'Escape') { e.preventDefault(); this.pause(); return; }
+      if (this.veh && this.countdown <= 0 && !this.player.dead && !this.fin) {
+        if (e.code === 'KeyV' && !e.repeat) { this.veh.toggle(this.player); return; }
+        if (this.player.vehicle) { if (e.code === 'KeyX' && !e.repeat) this.veh.cycle(this.player); this.keys[e.code] = true; return; }
+      }
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.jump(this.player); }
       if (e.code === 'KeyQ' && !e.repeat) this.dash(this.player);
       if (e.code === 'KeyE' && !e.repeat) this.tryFinisher();
@@ -244,12 +251,13 @@ export class Arena {
     try { const p: any = this.canvas.requestPointerLock?.({ unadjustedMovement: true }); if (!this.canvas.requestPointerLock) this.useFallback(); else if (p?.catch) p.catch(() => { try { const q: any = this.canvas.requestPointerLock(); q?.catch?.(() => this.useFallback()); } catch { this.useFallback(); } }); } catch { this.useFallback(); }
     setTimeout(() => { if (!this.active && !this.ended && document.pointerLockElement !== this.canvas) this.useFallback(); }, 700);
   }
+  pause() { if (document.pointerLockElement === this.canvas) document.exitPointerLock(); this.setActive(false); }
   useFallback() { if (this.ended) return; this.fallback = true; this.setActive(true); }
   setActive(a: boolean) {
     if (this.active === a) return; this.active = a; this.keys = {}; this.firing = false; if (a) { this.started = true; this.clock.update(); }
     audio.suspend(!a); this.emit({ type: 'lock', locked: a });
   }
-  setOptions(o: { sens?: number; fov?: number }) { if (o.sens) this.cfg.sens = o.sens; if (o.fov) this.cfg.fov = o.fov; }
+  setOptions(o: { sens?: number; fov?: number; botSpeed?: number }) { if (o.sens) this.cfg.sens = o.sens; if (o.fov) this.cfg.fov = o.fov; if (o.botSpeed) this.cfg.botSpeed = o.botSpeed; }
   toggleZoom() { this.zoom = !this.zoom; audio.play('pickup', { volume: 0.15, rate: this.zoom ? 1.6 : 1.3 }); }
   cycle(b: any, dir: number) { if (b.inv.length < 2) return; this.select(b, (b.cur + dir + b.inv.length) % b.inv.length); }
   select(b: any, i: number) {
@@ -259,7 +267,7 @@ export class Arena {
 
   // ================================================================ physics
   resolve(b: any, axis: number, wasGround: boolean) {
-    const p = b.pos; const near = this.level.query(p.x - R - 0.1, p.x + R + 0.1, p.z - R - 0.1, p.z + R + 0.1);
+    const R = b.rad || 0.4, HGT = b.hgt || 1.8; const p = b.pos; const near = this.level.query(p.x - R - 0.1, p.x + R + 0.1, p.z - R - 0.1, p.z + R + 0.1);
     for (const x of near) {
       if (!(p.x + R > x.minX && p.x - R < x.maxX && p.z + R > x.minZ && p.z - R < x.maxZ && p.y + HGT > x.minY && p.y < x.maxY)) continue;
       if (axis === 1) {
@@ -322,7 +330,7 @@ export class Arena {
   // ================================================================ weapons
   eye(b: any, out = new THREE.Vector3()) { return out.set(b.pos.x, b.pos.y + EYE, b.pos.z); }
   chest(b: any, out = new THREE.Vector3()) { return out.set(b.pos.x, b.pos.y + 1.15, b.pos.z); }
-  box(b: any) { return { minX: b.pos.x - R, maxX: b.pos.x + R, minY: b.pos.y, maxY: b.pos.y + HGT, minZ: b.pos.z - R, maxZ: b.pos.z + R }; }
+  box(b: any) { if (b.vehicle && this.veh) return this.veh.box(b.vehicle); return { minX: b.pos.x - R, maxX: b.pos.x + R, minY: b.pos.y, maxY: b.pos.y + HGT, minZ: b.pos.z - R, maxZ: b.pos.z + R }; }
   aimDir(b: any, out = new THREE.Vector3()) { return out.set(-Math.sin(b.yaw) * Math.cos(b.pitch), Math.sin(b.pitch), -Math.cos(b.yaw) * Math.cos(b.pitch)); }
   muzzle(b: any, out = new THREE.Vector3()) {
     if (b === this.player && this.vm?.gun) { this.vm.gun.group.updateWorldMatrix(true, false); return this.vm.gun.group.localToWorld(out.copy(this.vm.gun.muzzle)); }
@@ -333,7 +341,7 @@ export class Arena {
     return w.spread * (1 + moving * 0.8 + air) * zoom + (b === this.player && this.keys.ShiftLeft && moving > 0.5 ? 0.03 : 0);
   }
   tryFire(b: any, dt: number, held: boolean, edge: boolean) {
-    const w = this.cw(b); const a = b.ammo[w.id]; const fk = b.fastFire ? 2 : 1; b.cool -= dt * fk;
+    const w = this.cw(b); const a = b.ammo[w.id]; const fk = b.fireMul || 1; b.cool -= dt * fk;
     if (b.reloadT > 0) { b.reloadT -= dt * fk; if (b.reloadT <= 0) { const take = Math.min(w.mag - a.mag, b.isBot ? w.mag : a.reserve); a.mag += take; if (!b.isBot) a.reserve -= take; } return; }
     if (b.cool > 0) return;
     if (b.burst > 0) { this.fire(b, w); b.burst--; b.cool = b.burst > 0 ? 60 / w.rpm : Math.max(0.18, 60 / w.rpm * w.burst * 0.9); return; }
@@ -351,7 +359,7 @@ export class Arena {
     if (b.netGhost) { const g = b.ammo[w.id] ??= { mag: 0, reserve: 0 }; g.mag = Math.max(g.mag, 1); } else this.cfg.net?.link.send({ t: 'fire', id: b.nid, w: w.id, y: b.yaw, p: b.pitch });
     const a = b.ammo[w.id]; if (a.mag <= 0) return; a.mag--; b.lastShot = this.time;
     const eye = this.eye(b); const dir = this.aimDir(b); const muzzle = this.muzzle(b);
-    const quad = (b.quad > 0 ? 4 : 1) * (b.dbl > 0 ? 2 : 1); const dmgK = quad * (b.isBot ? SKILL.dmg[b.skill] : 1); const spread = this.spreadOf(b, w);
+    const quad = (b.quad > 0 ? 4 : 1) * (b.dbl > 0 ? 2 : 1) * (b.dmg8 ? 8 : 1); const dmgK = quad * (b.isBot ? SKILL.dmg[b.skill] : 1); const spread = this.spreadOf(b, w);
     const n = w.fire === 'pellet' || (w.fire === 'proj' && w.pellets > 1) ? w.pellets : 1;
     for (let k = 0; k < n; k++) {
       const d = dir.clone(); if (spread > 0) { d.x += (Math.random() - 0.5) * spread * 2; d.y += (Math.random() - 0.5) * spread * 2; d.z += (Math.random() - 0.5) * spread * 2; d.normalize(); }
@@ -463,6 +471,7 @@ export class Arena {
       if (from?.netGhost) return;
       if (b.netGhost) { if (!env && from) { this.cfg.net.link.send({ t: 'hit', to: b.nid, from: from.nid, amt: amount, wid, head }); this.hitAt = from === this.player ? performance.now() : this.hitAt; this.headHit = head; } return; }
     }
+    if (b.vehicle && this.veh && !env) { this.veh.hurt(b.vehicle, amount, from, wid, at); return; }
     if (b.dashT > 0 && from !== b) amount *= 0.5;
     const soak = Math.min(b.armor, amount * 0.66); b.armor -= soak; b.hp -= amount - soak;
     if (b === this.player && !env) { this.hurt = Math.min(1, this.hurt + amount / 45); if (from !== b) this.hurtDir = Math.atan2(at.x - b.pos.x, at.z - b.pos.z) + b.yaw + Math.PI; if (Math.random() < 0.5) audio.play('hit', { volume: 0.3, rate: 1.3, throttle: 0.12 }); }
@@ -480,7 +489,7 @@ export class Arena {
     this.dieAnim(b, wid);
     audio.play(b === this.player ? 'playerDeath' : 'death', { volume: 0.7 * this.vol(b) });
     const you = by === this.player && b !== this.player ? 'killer' : b === this.player ? 'victim' : null;
-    const item = { id: ++this.feedId, killer: by === b ? '' : by.name, victim: b.name, weapon: wid >= 0 ? WEAPONS[wid].name : wid === -2 ? 'Execution' : 'Lava', you, head };
+    const item = { id: ++this.feedId, killer: by === b ? '' : by.name, victim: b.name, weapon: wid >= 1000 ? VEHICLE_WEAPON_NAMES[wid] ?? 'Vehicle' : wid >= 0 ? WEAPONS[wid].name : wid === -2 ? 'Execution' : 'Lava', you, head };
     this.emit({ type: 'feed', item }); this.cfg.net?.link.send({ t: 'feed', item, killer: by?.nid, victim: b.nid });
     if (by === this.player && b !== this.player) { this.killAt = performance.now(); const st = by.streak; if (st >= 3) this.emit({ type: 'toast', text: ['', '', '', 'KILLING SPREE', 'RAMPAGE', 'DOMINATING', 'UNSTOPPABLE', 'GODLIKE'][Math.min(7, st)] || 'GODLIKE', tone: 'good' }); }
     if (by.frags >= this.cfg.fragLimit) this.finish();
@@ -563,6 +572,7 @@ export class Arena {
     const p = this.player;
     if (p.dead) { if ((p.dead -= dt) <= 0) this.respawn(p); return; }
     if (this.fin) return;
+    if (p.vehicle && this.veh) { p.quad = Math.max(0, p.quad - dt); p.haste = Math.max(0, p.haste - dt); p.invis = Math.max(0, (p.invis || 0) - dt); p.dbl = Math.max(0, (p.dbl || 0) - dt); this.veh.drive(p, dt); this.fireEdge = false; return; }
     const k = this.keys; const sprint = !!(k.ShiftLeft || k.ShiftRight) && (k.KeyW || k.ArrowUp) && !this.zoom && !this.firing;
     this.sprinting = !!sprint;
     const w = this.cw(p);
@@ -645,7 +655,7 @@ export class Arena {
     const wish = ai.path.length ? _a.set(ai.path[0].x - b.pos.x, 0, ai.path[0].z - b.pos.z).normalize() : _a.set(0, 0, 0);
     if (ai.mode === 'fight' && ai.path.length < 2) wish.set(Math.cos(b.yaw) * ai.strafe, 0, -Math.sin(b.yaw) * ai.strafe);
     const w = this.cw(b);
-    this.steer(b, wish.clone(), dt, 7 * SKILL.speed[S] * w.move * (b.haste > 0 ? 1.3 : 1) * (b.slow > 0 ? 0.55 : 1));
+    this.steer(b, wish.clone(), dt, 7 * 0.8 * (this.cfg.botSpeed || 1) * SKILL.speed[S] * w.move * (b.haste > 0 ? 1.3 : 1) * (b.slow > 0 ? 0.55 : 1));
     // Dodge when shot at
     if (ai.visible && ai.target && this.time - ai.target.lastShot < 0.25 && Math.random() < SKILL.dodge[S] * dt * 2.5) this.dash(b, new THREE.Vector3(Math.cos(b.yaw) * ai.strafe, 0, -Math.sin(b.yaw) * ai.strafe));
     // Aim with lead and drop compensation
@@ -701,32 +711,52 @@ export class Arena {
     this.vm = { root, obj, flash, base, ads, gun: { group: obj, muzzle: g.muzzle }, flash: 0 };
     Object.defineProperty(this.vm, 'flash', { set: v => { flash.material.opacity = v; }, get: () => flash.material.opacity, configurable: true });
   }
-  /** The player's own leg, swung into view during a kick. */
-  leg: THREE.Group | null = null;
+  /** The player's own right leg, built hip → knee → boot and posed in body space (yaw only), so a front kick reads
+   *  as it would from your own eyes: the knee chambers up out of sight below, then the shin snaps out and the boot
+   *  sole drives forward into the lower part of the view before retracting. */
+  leg: THREE.Group | null = null; legKnee: THREE.Group | null = null; legThigh: THREE.Group | null = null;
   updateLeg() {
     if (!this.leg) {
-      const hero = HEROES[this.cfg.hero % HEROES.length]; const g = new THREE.Group();
-      const cloth = new THREE.MeshStandardMaterial({ color: new THREE.Color(hero.tint).lerp(new THREE.Color(0x3a3f2a), 0.55), roughness: 0.85 });
-      const boot = new THREE.MeshStandardMaterial({ color: 0x1c1a17, roughness: 0.55, metalness: 0.1 });
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.72, 14), cloth); shin.position.y = -0.36; g.add(shin);
-      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), boot); pad.position.set(0, -0.08, -0.05); pad.scale.set(1, 0.8, 0.7); g.add(pad);
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.3), boot); foot.position.set(0, -0.76, -0.09); g.add(foot);
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.31), new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.9 })); sole.position.set(0, -0.83, -0.09); g.add(sole);
-      g.position.set(0.12, -0.24, 0.1); g.visible = false; this.vmCam.add(g); this.leg = g;
+      const hero = HEROES[this.cfg.hero % HEROES.length]; const root = new THREE.Group(); const thigh = new THREE.Group(); const knee = new THREE.Group();
+      const cloth = new THREE.MeshStandardMaterial({ color: new THREE.Color(hero.tint).lerp(new THREE.Color(0x3a3f2a), 0.55), roughness: 0.88 });
+      const leather = new THREE.MeshStandardMaterial({ color: 0x1f1b17, roughness: 0.5, metalness: 0.08 });
+      const rubber = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.95 });
+      const plate = new THREE.MeshStandardMaterial({ color: 0x2b2d27, roughness: 0.45, metalness: 0.35 });
+      const th = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.46, 14), cloth); th.position.y = -0.23; thigh.add(th);
+      knee.position.y = -0.46; thigh.add(knee);
+      const kp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), plate); kp.position.set(0, 0, -0.06); kp.scale.set(1, 1.1, 0.6); knee.add(kp);
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.42, 14), cloth); sh.position.y = -0.21; knee.add(sh);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.072, 0.14, 14), leather); cuff.position.y = -0.38; knee.add(cuff);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.27), leather); foot.position.set(0, -0.47, -0.07); knee.add(foot);
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 8), leather); toe.position.set(0, -0.475, -0.2); toe.scale.set(1, 0.85, 1.1); knee.add(toe);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.035, 0.33), rubber); sole.position.set(0, -0.535, -0.09); knee.add(sole);
+      for (let i = 0; i < 4; i++) { const lace = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.008, 0.012), rubber); lace.position.set(0, -0.41 + i * 0.035, -0.072); knee.add(lace); }
+      root.add(thigh); thigh.position.set(0.13, -0.82, 0.04); root.visible = false; this.vmScene.add(root);
+      this.leg = root; this.legThigh = thigh; this.legKnee = knee;
     }
-    const u = this.kickT > 0 && !this.player.dead && !this.fin ? 1 - this.kickT / KICK_T : 0;
-    const k = u > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.5) * (u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1) : 0;
-    this.leg.visible = k > 0.02; this.leg.rotation.set(1.5 * k, 0, -0.1 * k); this.leg.position.z = 0.1 - 0.12 * k;
+    const u = this.kickT > 0 && !this.player.dead && !this.fin && !this.player.vehicle ? 1 - this.kickT / KICK_T : 0;
+    const ease = (x: number) => x * x * (3 - 2 * x); let hip = 0, bend = 0;
+    if (u <= 0) { hip = 0; bend = 0; }
+    else if (u < 0.3) { const t = ease(u / 0.3); hip = 1.9 * t; bend = -2.1 * t; }            // chamber: knee up, shin folded
+    else if (u < 0.5) { const t = ease((u - 0.3) / 0.2); hip = 1.9 - 0.05 * t; bend = -2.1 * (1 - t); } // snap: shin extends, sole forward
+    else if (u < 0.65) { hip = 1.85; bend = 0; }                                               // impact hold
+    else { const t = ease((u - 0.65) / 0.35); hip = 1.85 * (1 - t); bend = -1.4 * Math.sin(t * Math.PI); } // retract
+    this.leg.visible = u > 0; this.leg.position.copy(this.vmCam.position); this.leg.rotation.set(0, this.player.yaw, 0);
+    this.legThigh!.rotation.set(hip, 0, -0.06 * hip); this.legKnee!.rotation.set(bend, 0, 0);
   }
   updateCamera(dt: number) {
     if (this.fin) { if (this.vm) this.vm.root.visible = false; if (this.leg) this.leg.visible = false; return; }
     const p = this.player, cam = this.camera, w = this.cw(p);
+    if (p.vehicle && this.veh) {
+      this.veh.camera(cam, p); this.shake = Math.max(0, this.shake - dt * 2); cam.fov += (this.cfg.fov - cam.fov) * Math.min(1, dt * 8); cam.updateProjectionMatrix();
+      this.vmCam.position.copy(cam.position); this.vmCam.quaternion.copy(cam.quaternion); if (this.vm) this.vm.root.visible = false; if (this.leg) this.leg.visible = false; return;
+    }
     this.eye(p, cam.position); const spd = Math.hypot(p.vel.x, p.vel.z); const moving = p.ground && spd > 1;
     if (moving && this.active) this.bob += dt * spd * 1.25;
     cam.position.y += moving ? Math.sin(this.bob) * 0.03 * Math.min(1.5, spd / 7) : 0;
     if (p.dead) cam.position.y = p.pos.y + 0.4;
     const daze = !p.dead && p.stun > 0 ? Math.min(1, p.stun) : 0;
-    cam.rotation.set(p.pitch - (this.kickT > 0 ? Math.sin(this.kickT / KICK_T * Math.PI) * 0.05 : 0), p.yaw, p.dead ? 0.6 : -this.sway.x * 1.5 + Math.sin(this.time * 3.1) * 0.18 * daze);
+    cam.rotation.set(p.pitch - (this.kickT > 0 ? Math.sin(this.kickT / KICK_T * Math.PI) * 0.2 : 0), p.yaw, p.dead ? 0.6 : -this.sway.x * 1.5 + Math.sin(this.time * 3.1) * 0.18 * daze);
     if (daze) cam.position.y += Math.sin(this.time * 4.3) * 0.06 * daze;
     if (this.shake > 0) { cam.position.x += (Math.random() - 0.5) * this.shake * 0.25; cam.position.y += (Math.random() - 0.5) * this.shake * 0.25; this.shake = Math.max(0, this.shake - dt * 2); }
     const scoped = this.zoom && w.scope; const targetFov = this.zoom ? this.cfg.fov * w.zoom : this.cfg.fov * (this.keys.ShiftLeft && spd > 9 ? 1.06 : 1);
@@ -814,7 +844,13 @@ export class Arena {
     else if (id === 'moon') { p.moon = !p.moon; msg = p.moon ? 'Moon jump: keep jumping to climb higher' : 'Moon jump off'; }
     else if (id === 'quad') { p.quad += 30; msg = 'Quad damage'; }
     else if (id === 'noreload') { p.noReload = !p.noReload; msg = p.noReload ? 'Never reload' : 'Never reload off'; }
-    else if (id === 'fast') { p.fastFire = !p.fastFire; msg = p.fastFire ? '2x weapon speed' : 'Weapon speed normal'; }
+    else if (id === 'fast' || id === 'fast4' || id === 'fast8') { const m = id === 'fast' ? 2 : id === 'fast4' ? 4 : 8; p.fireMul = p.fireMul === m ? 1 : m; msg = p.fireMul > 1 ? `${p.fireMul}x weapon speed` : 'Weapon speed normal'; }
+    else if (id === 'dmg8') { p.dmg8 = !p.dmg8; msg = p.dmg8 ? '8x weapon damage' : 'Weapon damage normal'; }
+    else if (id === 'all') {
+      p.god = true; p.maxInv = WEAPONS.length; for (const w of WEAPONS) this.give(p, w.id); p.infAmmo = true; p.armor = 200; p.invis = Math.max(p.invis || 0, 60); for (const b of this.bodies) if (b.ai?.target === p) b.ai.target = null;
+      if (!p.visor) { p.visor = true; const L = this.map.light; this.renderer.toneMappingExposure = L.exposure * 3; if (this.scene.fog) this.scene.fog.density = L.fogD * 0.3; }
+      p.dbl = Math.max(p.dbl || 0, 60); p.speedMul = Math.max(p.speedMul || 1, 1.25); p.moon = true; p.quad = Math.max(p.quad, 30); p.noReload = true; p.fireMul = 8; p.dmg8 = true; msg = 'All cheats active';
+    }
     audio.play('pickup', { volume: 0.7, throttle: 0 }); this.emit({ type: 'toast', text: msg, tone: 'good' });
   }
   updateLights() {
@@ -894,7 +930,7 @@ export class Arena {
       const dx = q.pos.x - p.pos.x, dz = q.pos.z - p.pos.z, d = Math.hypot(dx, dz);
       if (d < 0.8 && d > 0.001 && Math.abs(q.pos.y - p.pos.y) < 1.7) { const k = (0.8 - d) / 2 / d; p.pos.x -= dx * k; p.pos.z -= dz * k; q.pos.x += dx * k; q.pos.z += dz * k; }
     }
-    this.updateShots(dt); this.updatePickups(dt);
+    this.updateShots(dt); this.updatePickups(dt); this.veh?.update(dt);
     this.hurt = Math.max(0, this.hurt - dt * 1.1); if (this.hurt === 0) this.hurtDir = null;
     this.emitHud(dt);
     if (this.scoreboard && (this.scoreT -= dt) <= 0) { this.scoreT = 0.5; this.emitScore(); }
@@ -909,7 +945,7 @@ export class Arena {
       hp: Math.max(0, Math.ceil(p.hp)), armor: Math.ceil(p.armor), weapon: w.name, cls: w.cls, color: w.color, mag: a.mag, reserve: a.reserve, reload: p.reloadT > 0 ? 1 - p.reloadT / w.reload : 0,
       slots: p.inv.map((id, i) => ({ id, name: WEAPONS[id].name, active: i === p.cur, mag: p.ammo[id]?.mag ?? 0, reserve: p.ammo[id]?.reserve ?? 0, thumb: this.thumbFor(id) })), face: this.faceUrl, god: !!p.god, invis: p.invis || 0, dbl: p.dbl || 0, visor: !!p.visor, speedMul: p.speedMul || 1, infAmmo: !!p.infAmmo, frags: p.frags, place, players: rows.length, leader: leader?.name ?? '', leaderFrags: leader?.frags ?? 0,
       fragLimit: this.cfg.fragLimit, timeLeft: Math.max(0, this.timeLeft), quad: p.quad, haste: p.haste, dead: p.dead, killer: p.killer, hurt: this.hurt, hurtDir: this.hurtDir, hitAt: this.hitAt, killAt: this.killAt, head: this.headHit,
-      zoom: this.zoom, scoped: this.zoom && w.scope, countdown: Math.max(0, this.countdown), spread: this.spreadOf(p, w), dash: p.dashCd <= 0 ? 1 : 1 - p.dashCd / 1.4, streak: p.streak, sprint: !!this.sprinting,
+      zoom: this.zoom, scoped: this.zoom && w.scope, countdown: Math.max(0, this.countdown), spread: this.spreadOf(p, w), dash: p.dashCd <= 0 ? 1 : 1 - p.dashCd / 1.4, streak: p.streak, sprint: !!this.sprinting, ...(this.veh ? this.veh.hud(p) : { vehicle: null, vehiclePrompt: '' }),
     } });
   }
   finish() {

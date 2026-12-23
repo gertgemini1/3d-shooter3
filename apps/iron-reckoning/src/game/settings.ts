@@ -2,7 +2,7 @@ import type { BotConfig, Quality } from './arena';
 import { MAPS } from './maps';
 import { HEROES } from './characters';
 
-export interface Settings { quality: Quality; sens: number; fov: number; hero: number; mapId: string; bots: BotConfig[]; fragLimit: number; timeLimit: number }
+export interface Settings { quality: Quality; sens: number; fov: number; hero: number; mapId: string; bots: BotConfig[]; fragLimit: number; timeLimit: number; botSpeed: number }
 export const BOT_NAMES = ['Viper', 'Hex', 'Brutus', 'Kestrel', 'Mako', 'Onyx', 'Razor', 'Specter', 'Tank', 'Wolfe', 'Jinx', 'Cobra', 'Rook', 'Havoc', 'Siren', 'Blitz', 'Ghoul', 'Torque', 'Vandal', 'Nyx', 'Crow', 'Diesel', 'Sledge', 'Fang'];
 export const MAX_PLAYERS = 12;
 export const randomBot = (taken: string[], skill = 1): BotConfig => {
@@ -11,7 +11,7 @@ export const randomBot = (taken: string[], skill = 1): BotConfig => {
 };
 function defaults(): Settings {
   const bots: BotConfig[] = []; for (let i = 0; i < 5; i++) bots.push(randomBot(bots.map(b => b.name), 1));
-  return { quality: 'high', sens: 0.0022, fov: 78, hero: 0, mapId: MAPS[0].id, bots, fragLimit: 25, timeLimit: 600 };
+  return { quality: 'high', sens: 0.0022, fov: 78, hero: 0, mapId: MAPS[0].id, bots, fragLimit: 25, timeLimit: 600, botSpeed: 1 };
 }
 export function loadSettings(): Settings {
   try { const s = { ...defaults(), ...JSON.parse(localStorage.getItem('as-settings') ?? '{}') }; s.bots = s.bots.slice(0, MAX_PLAYERS - 1); return s; } catch { return defaults(); }

@@ -11,4 +11,5 @@ A browser-based, first-person arena shooter. It is the full rebuild of the earli
 - Account sign-in that saves credits, unlocks and stats. Guests can play with progress saved on their device.
 - An original hard rock and metal soundtrack by Carl Gardiner.
 - Play with friends: invite someone by email, keep them as a friend, see who's online, and challenge them to a live 2-player match (with bots). The two players' browsers connect directly to each other.
+- Five drivable, armed vehicles on outdoor maps (strike bike, gun jeep, hover tank, ultralight, heavy bomber), using free public-domain (CC0) models.
 - A cheat menu (` key) for single-player fun and testing.

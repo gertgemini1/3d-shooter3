@@ -15,9 +15,11 @@ export const CONTROLS: [string, string][] = [
   ['`', 'Cheat menu'], ['F3', 'FPS counter'],
   ['W A S D', 'Move'], ['Mouse', 'Aim'], ['Left click', 'Fire'], ['Middle click', 'Zoom / scope'], ['Wheel · 1–6', 'Switch weapon'], ['Left Shift', 'Sprint'],
   ['Space · Right click', 'Jump (again in mid-air to double jump)'], ['Q', 'Dash'], ['F', 'Kick (dazes a close enemy for 3s)'], ['E', 'Execution (close to an enemy)'], ['R', 'Reload'], ['Tab', 'Scoreboard'], ['Esc', 'Pause'],
+  ['V', 'Enter / leave a vehicle'],
+  ['X', 'Vehicle: next weapon'],
 ];
 
-export function OptionsPanel({ settings, setSettings, onBack }: { settings: Settings; setSettings: (s: Settings) => void; onBack?: () => void }) {
+export function OptionsPanel({ settings, setSettings, onBack, backLabel = 'Menu' }: { settings: Settings; setSettings: (s: Settings) => void; onBack?: () => void; backLabel?: string }) {
   const [vol, setVol] = useState({ ...audio.volumes }); const s = settings;
   return (
     <div className="relative min-h-screen overflow-hidden">
@@ -27,7 +29,7 @@ export function OptionsPanel({ settings, setSettings, onBack }: { settings: Sett
       <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-8">
         {onBack && (
           <header className="mb-8 flex flex-wrap items-center gap-6">
-            <button onClick={onBack} className="plate flex items-center gap-2 px-6 py-2 font-display text-xl uppercase tracking-wide"><ArrowLeft className="h-5 w-5" /> Menu</button>
+            <button onClick={onBack} className="plate flex items-center gap-2 px-6 py-2 font-display text-xl uppercase tracking-wide"><ArrowLeft className="h-5 w-5" /> {backLabel}</button>
             <h1 className="distress title-ink font-display text-5xl uppercase sm:text-6xl">Options</h1>
           </header>
         )}
@@ -40,6 +42,7 @@ export function OptionsPanel({ settings, setSettings, onBack }: { settings: Sett
             ))}</div>
             <Row label="Field of view" value={`${s.fov}°`}><Slider min={60} max={100} step={1} value={[s.fov]} onValueChange={([v]) => setSettings({ ...s, fov: v })} /></Row>
             <Row label="Mouse sensitivity" value={(s.sens * 1000).toFixed(1)}><Slider min={0.6} max={6} step={0.1} value={[s.sens * 1000]} onValueChange={([v]) => setSettings({ ...s, sens: v / 1000 })} /></Row>
+            <Row label="Bot speed" value={`${Math.round((s.botSpeed ?? 1) * 100)}%`}><Slider min={0.5} max={2} step={0.05} value={[s.botSpeed ?? 1]} onValueChange={([v]) => setSettings({ ...s, botSpeed: v })} /></Row>
             <p className="font-cond text-xs uppercase tracking-[0.15em] text-white/50">Graphics changes apply from the next match</p>
           </Panel>
           <Panel title="Audio">

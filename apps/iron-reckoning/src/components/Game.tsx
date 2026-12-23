@@ -56,7 +56,7 @@ export function Game({ user }: { user: { firstName?: string | null; email: strin
     return <Play key={matchKey} net={net} settings={s} profile={p} record={prof.record} onQuit={leaveNet} onRematch={leaveNet} />;
   }
   if (phase === 'play' && p)
-    return <Play key={matchKey} settings={settings} profile={p} record={prof.record} onQuit={() => setPhase('menu')} onRematch={() => setMatchKey(k => k + 1)} />;
+    return <Play key={matchKey} settings={settings} setSettings={setSettings} profile={p} record={prof.record} onQuit={() => setPhase('menu')} onRematch={() => setMatchKey(k => k + 1)} />;
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       {phase === 'menu' && <MainMenu auth={auth} profile={p} loading={prof.loading} onRename={name => prof.act.mutate({ kind: 'rename', name })} go={x => setPhase(x)} />}
